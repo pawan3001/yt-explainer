@@ -1,0 +1,12 @@
+{
+  "name": "yt-explainer",
+  "displayName": "YouTube Explainer Studio",
+  "version": "1.0.0",
+  "description": "Channel preset and template bundle for Swiss Motion Graphics YouTube explainers built on Lemo-Opuscar with pre-render fact checks, locked af_heart voiceover, storyboard review, and WHY-hook thumbnails.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Create a new channel explainer video about why highway interstates skip numbers",
+    "Turn this article or video script into a Swiss Motion Graphics explainer",
+    "Make a channel video with storyboard review from this topic"
+  ]
+}

@@ -1,0 +1,17 @@
+CREDITS
+
+1. Typeface
+   - Inter (Variable Font, OFL-1.1)
+   - Source: https://github.com/google/fonts/tree/main/ofl/inter
+   - License: SIL Open Font License 1.1 (fonts/OFL.txt)
+
+2. Voice Synthesis
+   - Kokoro-82M / kokoro-onnx (voice: af_heart)
+   - Source: https://github.com/thewh1teagle/kokoro-onnx
+   - License: Apache License 2.0
+
+3. Score & Foley
+   - Original synthesized score and procedural foley generated in mix.py using numpy, scipy, and Lemo-Opuscar core/audio/sfx.py.
+
+4. Production Pipeline
+   - Lemo-Opuscar rendering, TTS, ASR check, and mastering tools (core/).

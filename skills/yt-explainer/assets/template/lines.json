@@ -1,0 +1,32 @@
+[
+  {
+    "id": "l01",
+    "voice": "af_heart",
+    "speed": 1.0,
+    "text": "Hook: two rival systems side by side on one grid."
+  },
+  {
+    "id": "l02",
+    "voice": "af_heart",
+    "speed": 1.0,
+    "text": "Origin: how the classic naming rule began."
+  },
+  {
+    "id": "l03",
+    "voice": "af_heart",
+    "speed": 1.0,
+    "text": "Myth busted: cut the popular rumor, show the real fact."
+  },
+  {
+    "id": "l04",
+    "voice": "af_heart",
+    "speed": 1.0,
+    "text": "The exception breaks the grid, then the wall fills out."
+  },
+  {
+    "id": "l05",
+    "voice": "af_heart",
+    "speed": 1.0,
+    "text": "One slot remains. After that, a new system awaits."
+  }
+]

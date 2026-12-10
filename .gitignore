@@ -1,0 +1,8 @@
+.DS_Store
+out/
+stills/
+*.mp4
+*.wav
+storyboard_sheet.jpg
+__pycache__/
+*.pyc

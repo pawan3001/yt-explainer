@@ -1,0 +1,113 @@
+# YouTube Explainer Studio (`yt-explainer`)
+
+A cross-agent skill and plugin bundle for producing deterministic, fact-checked **Swiss Motion Graphics** YouTube explainer videos (`1920×1080`, `24 fps`, `-14 LUFS`, `WHY`-hook thumbnails) layered on top of **[Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar)**.
+
+## What's Inside
+
+- `plugin.json` — Antigravity plugin manifest
+- `.claude-plugin/plugin.json` & `.claude-plugin/marketplace.json` — Claude Code plugin & marketplace manifests
+- `skills/yt-explainer/SKILL.md` — Portable agent runbook (Antigravity, Claude Code, Codex CLI, Gemini CLI, Claude Desktop)
+- `skills/yt-explainer/assets/template/` — Complete starter episode template (`swiss_ui.js`, `ease.js`, `timeline.js`, `mix.py`, `build.sh`, `make_storyboard.py`, `new_episode.sh`, `FACTS.md`, `TREATMENT.md`, `CREDITS`, self-hosted `Inter` OFL font)
+
+---
+
+## Prerequisites (Required for Rendering)
+
+Install these once on your machine before building videos:
+
+1. **System tools:** `Node.js 20+`, `ffmpeg 7+`, `Python 3.11+` (or `uv`)
+2. **Lemo-Opuscar library & voice tier:**
+   ```sh
+   git clone https://github.com/lemomo-ai/lemo-opuscar.git ~/lemo-opuscar
+   cd ~/lemo-opuscar
+   sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice
+   ```
+   *(If you keep Lemo-Opuscar elsewhere, set `export LEMO_OPUSCAR_HOME=/path/to/lemo-opuscar`.)*
+
+---
+
+## Install & Use Across Coding Agents
+
+Replace `<YOUR_USERNAME>` with your GitHub username after pushing this repository.
+
+### 1. Google Antigravity (`agy` CLI, Desktop App & IDE)
+
+Install directly from GitHub (or a local clone):
+```sh
+agy plugin install https://github.com/<YOUR_USERNAME>/yt-explainer
+```
+*(Also make sure the `lemo-opuscar` plugin is installed and enabled.)*
+
+**How to use:** In `agy` or the Antigravity app, type:
+```text
+/yt-explainer Create an explainer video on <topic or link>
+```
+Works identically whether your Antigravity model is set to **Gemini** or **Claude**.
+
+---
+
+### 2. Claude Code (`claude` CLI)
+
+**Option A — As a Claude Code plugin (recommended):**
+Inside `claude`, run:
+```text
+/plugin marketplace add lemomo-ai/lemo-opuscar
+/plugin install lemo-opuscar@lemolab
+/plugin marketplace add <YOUR_USERNAME>/yt-explainer
+/plugin install yt-explainer@yt-explainer
+```
+
+**Option B — As a personal skill:**
+```sh
+git clone https://github.com/<YOUR_USERNAME>/yt-explainer.git /tmp/yt-explainer
+mkdir -p ~/.claude/skills
+cp -R /tmp/yt-explainer/skills/yt-explainer ~/.claude/skills/yt-explainer
+```
+*(If you use a custom config directory such as `~/.claude-personal`, copy into `~/.claude-personal/skills/yt-explainer` instead.)*
+
+**How to use:** Run `/yt-explainer <topic or link>` inside Claude Code.
+
+---
+
+### 3. OpenAI Codex CLI (`codex`)
+
+Codex CLI discovers skills in `~/.codex/skills/<name>/SKILL.md` (using the same `SKILL.md` format):
+```sh
+git clone https://github.com/<YOUR_USERNAME>/yt-explainer.git /tmp/yt-explainer
+mkdir -p ~/.codex/skills
+cp -R /tmp/yt-explainer/skills/yt-explainer ~/.codex/skills/yt-explainer
+```
+*(Install `lemo-opuscar`'s skill into `~/.codex/skills/lemo-opuscar` as well if not already installed.)*
+
+**How to use:** Mention `$yt-explainer` (or ask Codex to *"use the yt-explainer skill to create a video about <topic>"*).
+
+---
+
+### 4. Gemini CLI (`gemini`)
+
+Copy the skill into your global or workspace `.gemini/skills/` (or `.agents/skills/`) folder:
+```sh
+git clone https://github.com/<YOUR_USERNAME>/yt-explainer.git /tmp/yt-explainer
+mkdir -p ~/.gemini/skills
+cp -R /tmp/yt-explainer/skills/yt-explainer ~/.gemini/skills/yt-explainer
+```
+
+---
+
+### 5. Claude Desktop
+
+- **Drafting scripts, `FACTS.md`, `TREATMENT.md`, and `film.js`:** Zip `skills/yt-explainer/` (`zip -r yt-explainer-skill.zip skills/yt-explainer`) and upload it under **Settings → Capabilities → Skills**.
+- **Full local rendering (`build.sh`):** Standard Claude Desktop chat runs in a cloud/isolated sandbox without `~/lemo-opuscar`, Chromium, or `ffmpeg`. To render videos from Claude Desktop, enable a local filesystem/shell MCP server (or Cowork local folder access) pointing at `~/lemo-opuscar` and your episodes directory.
+
+---
+
+## Episode Pipeline Summary
+
+1. **Spawn:** `sh new_episode.sh <episode-slug> <parent-dir>`
+2. **Fact-Check:** Verify all dates, counts, and myths in `FACTS.md` (keep launch years vs. release/first-flight years explicitly labeled).
+3. **Treatment:** Complete `TREATMENT.md` (3 candidate structures, benchmark, shot list, beat sheet, 120 BPM cue map, sound table) before coding.
+4. **Voice (`af_heart` default):** `./build.sh voice` → verify `0` Whisper `asr_check.py` mismatches → sync `timeline.js` to `out/voices/dur.json`.
+5. **Storyboard Gate:** `./build.sh storyboard` → review `storyboard_sheet.jpg` before full render.
+6. **Master & Thumbnail:** `POSTER_T=4.5 ./build.sh` → outputs `<slug>.mp4` (`-14 LUFS`, 0 black frames), `subtitles_en.srt`, `poster.jpg`, `thumbnail.jpg` (`1920×1080`), and `thumbnail.png` (`1280×720`).
+
+*(Note: For YouTube Shorts, create a separate `1080×1920` vertical layout with `--size 1080x1920` rather than cropping `16:9`.)*
