@@ -1,13 +1,13 @@
 # YouTube Explainer Studio (`yt-explainer`)
 
-A cross-agent skill and plugin bundle for producing deterministic, fact-checked **Swiss Motion Graphics** YouTube explainer videos (`1920×1080`, `24 fps`, `-14 LUFS`, `WHY`-hook thumbnails) layered on top of **[Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar)**.
+A cross-agent skill and plugin bundle for producing deterministic, fact-checked YouTube explainer videos (`1920×1080`, `-14 LUFS`, `WHY`-hook thumbnails) in **any of the 99 [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) styles**.
 
 ## What's Inside
 
 - `plugin.json` — Antigravity plugin manifest
 - `.claude-plugin/plugin.json` & `.claude-plugin/marketplace.json` — Claude Code plugin & marketplace manifests
 - `skills/yt-explainer/SKILL.md` — Portable agent runbook (Antigravity, Claude Code, Codex CLI, Gemini CLI, Claude Desktop)
-- `skills/yt-explainer/assets/template/` — Complete starter episode template (`swiss_ui.js`, `ease.js`, `timeline.js`, `mix.py`, `build.sh`, `make_storyboard.py`, `new_episode.sh`, `FACTS.md`, `TREATMENT.md`, `CREDITS`, self-hosted `Inter` OFL font)
+- `skills/yt-explainer/assets/template/` — Complete style-agnostic episode pipeline (`timeline.js`, `mix.py`, `build.sh`, `make_storyboard.py`, `new_episode.sh`, `FACTS.md`, `TREATMENT.md`, `CREDITS`, self-hosted `Inter` OFL font, plus optional `swiss_ui.js` / `ease.js` 2D grid helpers)
 
 ---
 
@@ -104,10 +104,10 @@ cp -R /tmp/yt-explainer/skills/yt-explainer ~/.gemini/skills/yt-explainer
 ## Episode Pipeline Summary
 
 1. **Spawn:** `sh new_episode.sh <episode-slug> <parent-dir>`
-2. **Fact-Check:** Verify all dates, counts, and myths in `FACTS.md` (keep launch years vs. release/first-flight years explicitly labeled).
+2. **Select Style & Fact-Check:** Choose the best Lemo-Opuscar `STYLE.md` for the topic and verify all dates, counts, and myths in `FACTS.md` (keep launch years vs. release/first-flight years explicitly labeled).
 3. **Treatment:** Complete `TREATMENT.md` (3 candidate structures, benchmark, shot list, beat sheet, 120 BPM cue map, sound table) before coding.
 4. **Voice (`af_heart` default):** `./build.sh voice` → verify `0` Whisper `asr_check.py` mismatches → sync `timeline.js` to `out/voices/dur.json`.
 5. **Storyboard Gate:** `./build.sh storyboard` → review `storyboard_sheet.jpg` before full render.
-6. **Master & Thumbnail:** `POSTER_T=4.5 ./build.sh` → outputs `<slug>.mp4` (`-14 LUFS`, 0 black frames), `subtitles_en.srt`, `poster.jpg`, `thumbnail.jpg` (`1920×1080`), and `thumbnail.png` (`1280×720`).
+6. **Master & Thumbnail:** `FPS=24 GRAIN=0 POSTER_T=4.5 ./build.sh` (set `FPS` and `GRAIN` per `STYLE.md`) → outputs `<slug>.mp4` (`-14 LUFS`, 0 black frames), `subtitles_en.srt`, `poster.jpg`, `thumbnail.jpg` (`1920×1080`), and `thumbnail.png` (`1280×720`).
 
 *(Note: For YouTube Shorts, create a separate `1080×1920` vertical layout with `--size 1080x1920` rather than cropping `16:9`.)*

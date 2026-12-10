@@ -10,8 +10,8 @@ This template pairs **Lemo-Opuscar** (`AGENTS.md`, `DIRECTOR.md`, `TECHNIQUE.md`
 
 ## Channel Preferences & Lessons Learned
 
-- **Style default:** `swiss-motion` (`#F2F0EA` paper, `#FFFFFF` card, `#111111` ink, `#FF5A00` signal, OFL `Inter`) — *override anytime if a topic fits another Lemo-Opuscar style (`Blueprint`, `Pictogram Motion`, `Isometric Infographic`, etc.).*
-- **Clean frame preference:** Omit top-right chapter/bar counters so the upper-right stays uncluttered.
+- **Style authority:** Let **Lemo-Opuscar** pick or recommend whichever of its 99 styles fits the topic best (`swiss-motion`, `blueprint`, `iso-infographic`, `teardown`, `pictogram-motion`, `chalkboard`, `dark-keynote`, `satellite-briefing`, etc.) and follow that style's `STYLE.md` (`FPS`, `GRAIN`, palette, camera, sound palette). *(Note: `swiss_ui.js` in this folder is just an optional starter helper if you pick a 2D grid style; replace or rewrite `film.js` for any other style.)*
+- **Clean frame preference:** Avoid decorative top-right chapter/bar counters unless `STYLE.md` requires HUD telemetry there.
 - **Channel Narrator Voice (locked default):** Always use Kokoro **`af_heart`** (`speed: 1.0`) — the exact voice used in the airplane video — **unless explicitly asked to use another voice** (do not substitute `af_sarah`, `af_bella`, or another narrator on your own; only set `TTS_MODE=edge` if explicitly requested). Always pass `asr_check.py` with **0 mismatches** before locking `timeline.js`.
 - **Fact-check & myth framing (learned from Episode 1):**
   - Fill out [FACTS.md](FACTS.md) *before* scripting: verify every year, slot count (check for outliers like Boeing `717`), and technical code.
@@ -43,9 +43,9 @@ This template pairs **Lemo-Opuscar** (`AGENTS.md`, `DIRECTOR.md`, `TECHNIQUE.md`
    Inspect `storyboard_sheet.jpg` (`readcheck.mjs` + visual layout check) and approve before full render.
 6. **Full Build & QA:**
    ```sh
-   POSTER_T=4.5 ./build.sh
+   FPS=24 GRAIN=0 POSTER_T=4.5 ./build.sh
    ```
-   `build.sh` renders 24 fps video, runs `mix.py` (reading `out/mix_meta.json` + `events.json`), masters `-14 LUFS` (`mux.sh`), checks `blackdetect`, `ebur128`, and no LemoLab sign-off, and builds `poster.jpg` + `thumbnail.jpg` / `thumbnail.png`.
+   *(Match `FPS` and `GRAIN` to your chosen `STYLE.md`.)* `build.sh` renders the video, runs `mix.py` (reading `out/mix_meta.json` + `events.json`), masters `-14 LUFS` (`mux.sh`), checks `blackdetect` and no LemoLab sign-off, and builds `poster.jpg` + `thumbnail.jpg` / `thumbnail.png`.
 
 ---
 
@@ -55,7 +55,8 @@ This template pairs **Lemo-Opuscar** (`AGENTS.md`, `DIRECTOR.md`, `TECHNIQUE.md`
 >
 > Follow Lemo-Opuscar (`AGENTS.md`, `DIRECTOR.md`, `TECHNIQUE.md`) and `CHANNEL_PLAYBOOK.md`:
 > 1. Run `setup.sh` and create the episode folder with `new_episode.sh <slug>`.
-> 2. Fact-check every date, number, completeness count, and myth in `FACTS.md` first, and label launch vs. release/first-flight years consistently.
-> 3. Write a full `DIRECTOR.md` §4 `TREATMENT.md` (3 candidate structures, benchmark, beat sheet, cue map, sound table) before writing code—vary the structure and ending from previous episodes rather than cloning the starter `film.js`.
-> 4. **Always use Kokoro `af_heart` (`speed: 1.0`) as the narrator voice** unless I explicitly ask for another voice. Use channel visual defaults unless the topic warrants another Lemo-Opuscar style: `swiss-motion` (no top-right counter), explicit myth-then-fact framing, and a matching `WHY`-hook thumbnail (`?thumb=1`).
-> 5. Run `./build.sh voice` (`0` ASR mismatches) → sync `timeline.js` → run `./build.sh storyboard` and **pause for my approval** on `storyboard_sheet.jpg` before running `./build.sh`.
+> 2. Pick the best Lemo-Opuscar style for the topic (or ask me if ambiguous) and follow its `STYLE.md` invariants.
+> 3. Fact-check every date, number, completeness count, and myth in `FACTS.md` first, and label launch vs. release/first-flight years consistently.
+> 4. Write a full `DIRECTOR.md` §4 `TREATMENT.md` (3 candidate structures, benchmark, beat sheet, cue map, sound table) before writing code—invent a fresh structure and ending tailored to the topic.
+> 5. **Always use Kokoro `af_heart` (`speed: 1.0`) as the narrator voice** unless I explicitly ask for another voice. Frame any myth before busting it, keep the frame uncluttered, and generate a matching `WHY`-hook thumbnail (`?thumb=1`).
+> 6. Run `./build.sh voice` (`0` ASR mismatches) → sync `timeline.js` → run `./build.sh storyboard` and **pause for my approval** on `storyboard_sheet.jpg` before running `./build.sh`.

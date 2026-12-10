@@ -4,6 +4,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 LIB=${LIB:-${LEMO_OPUSCAR_HOME:-$HOME/lemo-opuscar}}
 SLUG=$(basename "$HERE")
 TTS_MODE=${TTS_MODE:-kokoro}   # kokoro (af_heart offline) | edge (Microsoft neural online)
+FPS=${FPS:-24}                # match chosen STYLE.md (e.g. 24 or 30)
+GRAIN=${GRAIN:-0}             # match chosen STYLE.md (0 for clean vector/UI, 1-2 for paper/film)
 POSTER_T=${POSTER_T:-4.5}
 export LIB
 [ -f "$LIB/core/render/video.mjs" ] || { echo "set LIB to the library folder"; exit 1; }
@@ -62,10 +64,10 @@ if [ "$1" = "storyboard" ]; then
   exit 0
 fi
 
-# 4. Full 24 fps render + mix + -14 LUFS master + poster + WHY thumbnail
-node core/render/video.mjs "$HERE" --fps 24 --workers 3 --out "$HERE/out/video.mp4"
+# 4. Full render + mix + -14 LUFS master + poster + WHY thumbnail
+node core/render/video.mjs "$HERE" --fps "$FPS" --workers 3 --out "$HERE/out/video.mp4"
 "$LIB/.venv/bin/python" "$HERE/mix.py"
-sh core/render/mux.sh "$HERE/out/video.mp4" "$HERE/out/mix.wav" "$HERE/$SLUG.mp4" 24 0
+sh core/render/mux.sh "$HERE/out/video.mp4" "$HERE/out/mix.wav" "$HERE/$SLUG.mp4" "$FPS" "$GRAIN"
 
 node core/render/still.mjs "$HERE" "$POSTER_T" --out "$HERE/out/poster_tmp"
 cp "$HERE/out/poster_tmp/t_${POSTER_T}.jpg" "$HERE/poster.jpg"

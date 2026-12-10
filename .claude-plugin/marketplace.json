@@ -1,13 +1,13 @@
 {
   "name": "yt-explainer",
   "metadata": {
-    "description": "YouTube Explainer Studio: Swiss Motion Graphics channel template layered on Lemo-Opuscar."
+    "description": "YouTube Explainer Studio: cross-style YouTube explainer production pipeline layered on Lemo-Opuscar."
   },
   "plugins": [
     {
       "name": "yt-explainer",
       "source": "./",
-      "description": "Channel preset and template bundle for Swiss Motion Graphics YouTube explainers built on Lemo-Opuscar."
+      "description": "Channel production skill and pipeline template for informative YouTube explainers across any Lemo-Opuscar style."
     }
   ]
 }

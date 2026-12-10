@@ -2,10 +2,9 @@
 
 > Write this complete treatment (and `FACTS.md`) BEFORE opening `styles/<slug>/DEMO.md` or writing animation code (`AGENTS.md`, "Treatment first").
 
-**Lemo-Opuscar Style:** `<slug>` (default channel look: `swiss-motion` — check `styles/<slug>/STYLE.md`)  
+**Lemo-Opuscar Style:** `<slug>` (pick the best style for the topic; check `styles/<slug>/STYLE.md`)  
 **Format:** `1920×1080`, `24 fps` (or `STYLE.md` rate), `<DUR>` s (`120 BPM`, 1 beat = `0.5 s` = `12 frames`)  
-**Palette:** Paper `#F2F0EA`, Card `#FFFFFF`, Ink `#111111`, Signal `#FF5A00` *(or chosen per `STYLE.md`)*  
-**Typeface:** Inter (OFL, self-hosted in `fonts/`)  
+**Palette & Type:** `<Per chosen STYLE.md>`  
 
 ---
 
