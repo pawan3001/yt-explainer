@@ -3,6 +3,12 @@
   "displayName": "YouTube Explainer Studio",
   "version": "1.0.0",
   "description": "Channel production skill and pipeline template for informative YouTube explainers across any Lemo-Opuscar style, with pre-render fact checks, locked af_heart narration, storyboard review, and theme-matched WHY-hook thumbnails.",
+  "author": {
+    "name": "pawan3001",
+    "url": "https://github.com/pawan3001"
+  },
+  "homepage": "https://github.com/pawan3001/yt-explainer",
+  "repository": "https://github.com/pawan3001/yt-explainer",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Create a new channel explainer video about why highway interstates skip numbers",

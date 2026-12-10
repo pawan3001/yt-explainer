@@ -28,13 +28,11 @@ Install these once on your machine before building videos:
 
 ## Install & Use Across Coding Agents
 
-Replace `<YOUR_USERNAME>` with your GitHub username after pushing this repository.
-
 ### 1. Google Antigravity (`agy` CLI, Desktop App & IDE)
 
 Install directly from GitHub (or a local clone):
 ```sh
-agy plugin install https://github.com/<YOUR_USERNAME>/yt-explainer
+agy plugin install https://github.com/pawan3001/yt-explainer
 ```
 *(Also make sure the `lemo-opuscar` plugin is installed and enabled.)*
 
@@ -53,13 +51,13 @@ Inside `claude`, run:
 ```text
 /plugin marketplace add lemomo-ai/lemo-opuscar
 /plugin install lemo-opuscar@lemolab
-/plugin marketplace add <YOUR_USERNAME>/yt-explainer
+/plugin marketplace add pawan3001/yt-explainer
 /plugin install yt-explainer@yt-explainer
 ```
 
 **Option B — As a personal skill:**
 ```sh
-git clone https://github.com/<YOUR_USERNAME>/yt-explainer.git /tmp/yt-explainer
+git clone https://github.com/pawan3001/yt-explainer.git /tmp/yt-explainer
 mkdir -p ~/.claude/skills
 cp -R /tmp/yt-explainer/skills/yt-explainer ~/.claude/skills/yt-explainer
 ```
@@ -73,7 +71,7 @@ cp -R /tmp/yt-explainer/skills/yt-explainer ~/.claude/skills/yt-explainer
 
 Codex CLI discovers skills in `~/.codex/skills/<name>/SKILL.md` (using the same `SKILL.md` format):
 ```sh
-git clone https://github.com/<YOUR_USERNAME>/yt-explainer.git /tmp/yt-explainer
+git clone https://github.com/pawan3001/yt-explainer.git /tmp/yt-explainer
 mkdir -p ~/.codex/skills
 cp -R /tmp/yt-explainer/skills/yt-explainer ~/.codex/skills/yt-explainer
 ```
@@ -87,7 +85,7 @@ cp -R /tmp/yt-explainer/skills/yt-explainer ~/.codex/skills/yt-explainer
 
 Copy the skill into your global or workspace `.gemini/skills/` (or `.agents/skills/`) folder:
 ```sh
-git clone https://github.com/<YOUR_USERNAME>/yt-explainer.git /tmp/yt-explainer
+git clone https://github.com/pawan3001/yt-explainer.git /tmp/yt-explainer
 mkdir -p ~/.gemini/skills
 cp -R /tmp/yt-explainer/skills/yt-explainer ~/.gemini/skills/yt-explainer
 ```
