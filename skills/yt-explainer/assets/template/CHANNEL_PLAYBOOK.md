@@ -10,13 +10,19 @@ This template pairs **Lemo-Opuscar** (`AGENTS.md`, `DIRECTOR.md`, `TECHNIQUE.md`
 
 ## Channel Preferences & Lessons Learned
 
-- **Style authority:** Let **Lemo-Opuscar** pick or recommend whichever of its 99 styles fits the topic best (`swiss-motion`, `blueprint`, `iso-infographic`, `teardown`, `pictogram-motion`, `chalkboard`, `dark-keynote`, `satellite-briefing`, etc.) and follow that style's `STYLE.md` (`FPS`, `GRAIN`, palette, camera, sound palette). *(Note: `swiss_ui.js` in this folder is just an optional starter helper if you pick a 2D grid style; replace or rewrite `film.js` for any other style.)*
+- **Style authority:** Let **Lemo-Opuscar** pick or recommend whichever of its 99 styles fits the topic best (`swiss-motion`, `blueprint`, `iso-infographic`, `teardown`, `pictogram-motion`, `chalkboard`, `dark-keynote`, `satellite-briefing`, etc.) and follow that style's `STYLE.md` (`FPS`, `GRAIN`, palette, camera, sound palette). If ambiguous, compare 2 candidate styles' demos side-by-side before coding. *(Note: `swiss_ui.js` in this folder is just an optional starter helper if you pick a 2D grid style; replace or rewrite `film.js` for any other style.)*
 - **Clean frame preference:** Avoid decorative top-right chapter/bar counters unless `STYLE.md` requires HUD telemetry there.
-- **Channel Narrator Voice (locked default):** Always use Kokoro **`af_heart`** (`speed: 1.0`) — the exact voice used in the airplane video — **unless explicitly asked to use another voice** (do not substitute `af_sarah`, `af_bella`, or another narrator on your own; only set `TTS_MODE=edge` if explicitly requested). Always pass `asr_check.py` with **0 mismatches** before locking `timeline.js`.
-- **Fact-check & myth framing (learned from Episode 1):**
+- **Channel Narrator Voice (locked default):** Always use Kokoro **`af_heart`** (`speed: 1.0`) — the exact voice used in the airplane video — **unless explicitly asked to use another voice** (do not substitute `af_sarah`, `af_bella`, or another narrator on your own; only set `TTS_MODE=edge` if explicitly requested). Always pass `asr_check.py` with **0 mismatches** before locking `timeline.js`:
+  - Avoid homophones in `text` (`deli`→*Delhi*, `parities`→*parodies*, `their`→*they're*, `It still`→*It's still*).
+  - Watch compound technical words, proper nouns, and repeated digit patterns (`photodiode`, `Denso Wave`, `Reed-Solomon`, `GS1`, `1-1-3-1-1`), adding `"asr"` overrides proactively where spoken pronunciation differs from Whisper spelling.
+- **Fact-check, clarity & myth framing (learned from Episodes 1 & 2):**
   - Fill out [FACTS.md](FACTS.md) *before* scripting: verify every year, slot count (check for outliers like Boeing `717`), and technical code.
   - Never mix program launch years with first-flight/release years without explicit labels (`LAUNCHED 2006` vs `1963`).
   - When busting a myth, introduce the myth **first** in both voiceover and visuals, then slice/cut to the true fact.
+  - **Never hand-wave the core "how A becomes B" step:** Always trace the concrete end-to-end mechanism with a worked example, and lead with a physical everyday problem + simple analogy (*Fast vs. Slow Swipe → 1-unit ruler → 7-square parking spot*) before introducing formal terms.
+  - **Plan-first on rewrites:** When simplifying or restructuring an existing section after feedback, pitch a concise beat-by-beat rewrite plan and get approval before editing code or rendering.
+- **Style-matched custom illustrations:** For `3+` or `8+` min explainers, pair motion graphics with custom `image-generator` illustrations styled explicitly to match the episode's `STYLE.md` palette (never generic stock). Visually inspect each asset, store it inside the episode/chapter's local `assets/` directory, and preload before `window.READY = true` (`serve.mjs` mounts `$HERE` at `/@film/`).
+- **Long-form (`8+ min`) multi-chapter builds:** Split `> 3–8+ min` deep dives into modular `90–120 s` chapters (`ch01/`..`ch0N/`), sharing Python mix code in `../shared/` while keeping JS/assets inside each chapter folder. Review a unified **master storyboard sheet** across all chapters before rendering, then assemble with `concat_chapters.sh` + `merge_srt.py` (which uses `ffprobe` durations for sample-accurate merged captions).
 - **Timeline sync rule:** Run `./build.sh voice` first so `out/voices/dur.json` gives real spoken durations, update `timeline.js` from those exact durations, then run `./build.sh storyboard` and `./build.sh`. `build.sh` automatically checks that `timeline.js` matches `dur.json` and that every subtitle holds `>= max(1.8s, dur + 0.6s)`.
 - **Thumbnail:** Auto-generated via `?thumb=1` (`drawWhyThumbnail` in `swiss_ui.js`) using a **`WHY`-hook** headline and matching video theme (`thumbnail.jpg` 1920×1080 + `thumbnail.png` 1280×720).
 - **Format:** `1920×1080` (`16:9`) for standard YouTube. For a YouTube Short, create a separate `1080×1920` (`--size 1080x1920`) vertical layout rather than cropping `16:9`.
@@ -45,18 +51,18 @@ This template pairs **Lemo-Opuscar** (`AGENTS.md`, `DIRECTOR.md`, `TECHNIQUE.md`
    ```sh
    FPS=24 GRAIN=0 POSTER_T=4.5 ./build.sh
    ```
-   *(Match `FPS` and `GRAIN` to your chosen `STYLE.md`.)* `build.sh` renders the video, runs `mix.py` (reading `out/mix_meta.json` + `events.json`), masters `-14 LUFS` (`mux.sh`), checks `blackdetect` and no LemoLab sign-off, and builds `poster.jpg` + `thumbnail.jpg` / `thumbnail.png`.
+   *(Match `FPS` and `GRAIN` to your chosen `STYLE.md`.)* `build.sh` renders the video, runs `mix.py` (reading `out/mix_meta.json` + `events.json`), masters `-14 LUFS` (`mux.sh`), checks `blackdetect` and no LemoLab sign-off, and builds `poster.jpg` + `thumbnail.jpg` / `thumbnail.png`. For multi-chapter (`8+ min`) builds, render each `chXX/` folder, join with `concat_chapters.sh`, merge captions with `merge_srt.py`, and run `blackdetect` on the combined MP4.
 
 ---
 
 ## Copy-Paste Antigravity Prompt for Any New Episode
 
-> Use the `/lemo-opuscar` skill and start a new YouTube explainer episode from the `yt-explainer` template for the topic: **[INSERT TOPIC OR LINK]**.
+> Use the `/yt-explainer` skill and start a new YouTube explainer episode from the template for the topic: **[INSERT TOPIC OR LINK]**.
 >
 > Follow Lemo-Opuscar (`AGENTS.md`, `DIRECTOR.md`, `TECHNIQUE.md`) and `CHANNEL_PLAYBOOK.md`:
-> 1. Run `setup.sh` and create the episode folder with `new_episode.sh <slug>`.
-> 2. Pick the best Lemo-Opuscar style for the topic (or ask me if ambiguous) and follow its `STYLE.md` invariants.
-> 3. Fact-check every date, number, completeness count, and myth in `FACTS.md` first, and label launch vs. release/first-flight years consistently.
+> 1. Run `setup.sh` and create the episode folder with `new_episode.sh <slug>` (or modular `ch01`..`ch0N` chapters if `8+ min`).
+> 2. Pick the best Lemo-Opuscar style for the topic (or compare 2 candidates so I can choose) and follow its `STYLE.md` invariants.
+> 3. Fact-check every date, number, completeness count, and myth in `FACTS.md` first, label launch vs. release/first-flight years consistently, trace the concrete end-to-end mechanism (analogy before jargon), and pair with style-matched editorial illustrations when helpful.
 > 4. Write a full `DIRECTOR.md` §4 `TREATMENT.md` (3 candidate structures, benchmark, beat sheet, cue map, sound table) before writing code—invent a fresh structure and ending tailored to the topic.
 > 5. **Always use Kokoro `af_heart` (`speed: 1.0`) as the narrator voice** unless I explicitly ask for another voice. Frame any myth before busting it, keep the frame uncluttered, and generate a matching `WHY`-hook thumbnail (`?thumb=1`).
 > 6. Run `./build.sh voice` (`0` ASR mismatches) → sync `timeline.js` → run `./build.sh storyboard` and **pause for my approval** on `storyboard_sheet.jpg` before running `./build.sh`.

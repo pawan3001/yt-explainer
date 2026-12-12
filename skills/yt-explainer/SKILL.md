@@ -10,7 +10,7 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
 ## Authority & Compatibility
 
 - **Lemo-Opuscar owns style, directing, and rendering.** Always read and follow `~/lemo-opuscar/AGENTS.md`, `DIRECTOR.md`, `TECHNIQUE.md`, and the chosen style's `styles/<slug>/STYLE.md`.
-- **Style choice belongs to the topic + Lemo-Opuscar:** Recommend or choose whichever of Lemo-Opuscar's styles fits the topic best (e.g., `blueprint`, `iso-infographic`, `teardown`, `swiss-motion`, `pictogram-motion`, `chalkboard`, `dark-keynote`, `satellite-briefing`, `watercolor`, etc.) — or ask the user per `AGENTS.md` if no style is obvious. *(Note: `swiss_ui.js` in `assets/template/` is only an optional helper if you choose a 2D grid style; replace or build `film.js` cleanly for whatever `STYLE.md` you select.)*
+- **Style choice belongs to the topic + Lemo-Opuscar:** Recommend or choose whichever of Lemo-Opuscar's styles fits the topic best (e.g., `blueprint`, `iso-infographic`, `teardown`, `swiss-motion`, `pictogram-motion`, `chalkboard`, `dark-keynote`, `satellite-briefing`, `watercolor`, etc.). If the prompt leaves style open, pull 2 candidate `STYLE.md` demos/posters side-by-side so the user can pick cleanly. *(Note: `swiss_ui.js` in `assets/template/` is only an optional helper if you choose a 2D grid style; replace or build `film.js` cleanly for whatever `STYLE.md` you select.)*
 - **Channel defaults** apply across all styles unless the user overrides them:
   1. **Narrator voice (locked default):** Always use Kokoro **`af_heart`** (`speed: 1.0`) — never substitute `af_sarah`, `af_bella`, or another narrator unless the user explicitly requests a different voice.
   2. **Clean frame preference:** Avoid decorative top-right chapter/bar counters unless `STYLE.md` specifically requires HUD telemetry there.
@@ -21,25 +21,49 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
 
 ---
 
+## Narrative, Visual & Long-Form Lessons Learned
+
+### End-to-End Mechanics & Accessible Explanations
+- **Never skip the core translation bridge:** When explaining how a system or code works, explicitly trace the full path with a concrete worked example (`input -> representation/rule -> decoded output`, e.g., *stripes -> unit blocks -> digit*, or *QR modules -> bytes -> URL*).
+- **Analogy before jargon:** Lead with an everyday physical problem and intuitive metaphor (e.g., *Fast vs. Slow Swipe → built-in 1-unit ruler → 7-square parking spot*) before introducing formal terms or math.
+- **Plan-first on complex rewrites:** When simplifying or restructuring an already-rendered section after user review, present a concise beat-by-beat rewrite plan for approval *before* editing narration/code or re-rendering.
+
+### Style-Matched Custom Illustrations (Beyond Pure Shapes & Text)
+- For visual richness (especially in `3+` or `8+` min episodes), generate custom editorial illustrations (`image-generator`) with prompts explicitly matched to the chosen `STYLE.md` palette and ink aesthetic—never paste generic stock photos—and visually inspect every image before use.
+- Place images inside the episode's (or each chapter's) local `assets/` directory and preload them before setting `window.READY = true`. *(Because `serve.mjs` sandboxes `/@film/` to `$HERE`, browser fetches cannot escape above the episode/chapter folder.)*
+
+### Long-Form (`8+ min`) Multi-Chapter Architecture
+- Split `> 3–8+ min` explainers into modular `90–120 s` chapters (`ch01/`, `ch02/`, …) under a root episode folder so later fixes only re-render the affected chapter:
+  - Python audio mixing helpers (`mix_core.py`) can be shared across chapters via `../shared/`.
+  - Browser JS modules and `assets/` images must live inside each `chXX/` folder (`serve.mjs` constraint).
+  - Generate a unified **master storyboard sheet** (2–3 hero stills per chapter across all parts) for user approval before rendering full chapters.
+  - Stitch finished chapters with bundled `assets/template/concat_chapters.sh` and merge captions with `assets/template/merge_srt.py` (uses `ffprobe` per-chapter MP4 durations so master `subtitles_en.srt` stays sample-accurate).
+
+### Kokoro `af_heart` + Whisper (`asr_check.py`) Guardrails
+- **Avoid homophones** in spoken `text` (`deli`→*Delhi*, `parities`→*parodies*, `their`→*they're*, `It still`→*It's still*).
+- **Technical compounds, proper nouns & repeated digits:** Terms like `photodiode`, `Denso Wave`, `Reed-Solomon`, `GS1`, or strings like `1 to 1 to 3 to 1 to 1` frequently trigger Whisper diffs. Use clear spoken phrasing and add `"asr"` overrides in `lines.json` whenever standard orthography or codes differ from natural pronunciation.
+
+---
+
 ## 6-Step Episode Workflow
 
 1. **Setup & Spawn Episode:**
    - Run `sh plugin/skills/lemo-opuscar/scripts/setup.sh` from `~/lemo-opuscar` (and install any style-specific `deps` if needed).
-   - Spawn a new episode directory from the bundled template:
+   - Spawn a new episode (or chapter) directory from the bundled template:
      ```sh
      sh "<skill-dir>/assets/template/new_episode.sh" <episode-slug> "<target-parent-dir>"
      ```
-     *(Omit `<target-parent-dir>` when already in your desired workspace/projects directory; pass your scratch/projects folder if no workspace is active.)*
+     *(Omit `<target-parent-dir>` when already in your desired workspace/projects directory; pass your scratch/projects folder if no workspace is active. For `8+ min` multi-chapter episodes, also copy `concat_chapters.sh` and `merge_srt.py` to the root series folder.)*
 
 2. **Fact-Check First (`FACTS.md`):**
-   - Verify **every** claim, date, count, completeness check (don't omit outliers), and popular myth *before* writing narration. Record sources in `FACTS.md`.
+   - Verify **every** claim, date, count, completeness check (don't omit outliers), popular myth, and concrete decoding step *before* writing narration. Record sources in `FACTS.md`.
 
 3. **Treatment First (`TREATMENT.md`):**
    - Select the Lemo-Opuscar style (`styles/<slug>/STYLE.md`) and complete all 8 `DIRECTOR.md` §4 sections (3 candidate structures + choice, logline & arc, grammar-only benchmark, shot list, second-by-second beat sheet, cue map, sound design table with `>= 2` silences, subtitle/title design) **before** opening `DEMO.md` or writing `film.js`.
    - Keep `STYLE.md` invariants intact while inventing a structure, opening, signature shot, score, and ending tailored to the topic.
 
 4. **Voice & Timeline Sync (`lines.json` → `timeline.js`):**
-   - Keep `"voice": "af_heart"` and `"speed": 1.0`. Spell out numbers in `text` and add `"asr"` overrides for acronyms/years/codes.
+   - Keep `"voice": "af_heart"` and `"speed": 1.0`. Spell out numbers in `text` and add `"asr"` overrides for acronyms/years/codes/proper nouns.
    - Run `./build.sh voice` (`0` Whisper `asr_check.py` mismatches required).
    - Update `t0`, `dur`, and `holdEnd` in `timeline.js` from `out/voices/dur.json` (`holdEnd >= max(1.8, dur + 0.6)`).
 
@@ -48,12 +72,13 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
      ```sh
      ./build.sh storyboard
      ```
-   - Visually inspect `storyboard_sheet.jpg` (`readcheck.mjs` must pass 100%) and **present it to the user for approval** before rendering the full video.
+   - Visually inspect `storyboard_sheet.jpg` (or the unified master sheet for multi-chapter builds; `readcheck.mjs` must pass 100%) and **present it to the user for approval** before rendering the full video.
 
 6. **Full Build & QA:**
    - Once approved, run with the `FPS` and `GRAIN` matching your chosen `STYLE.md`:
      ```sh
      FPS=24 GRAIN=0 POSTER_T=<keyframe-sec> ./build.sh
      ```
+   - For multi-chapter episodes, render each chapter, concatenate via `concat_chapters.sh`, run `merge_srt.py`, and run `blackdetect` on the combined master MP4.
    - Visually inspect `thumbnail.jpg` and key action frames (`still.mjs --range` + `sheet.py` at `0.2 s` around cuts).
    - Confirm `-14 LUFS`, `0` black frames (`blackdetect`), no LemoLab sign-off, and hand back `<slug>.mp4`, `poster.jpg`, `thumbnail.jpg`, `thumbnail.png`, `subtitles_en.srt`, `FACTS.md`, `TREATMENT.md`, and `CREDITS`.
