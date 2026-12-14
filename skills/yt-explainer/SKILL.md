@@ -1,6 +1,6 @@
 ---
 name: yt-explainer
-description: Create informative YouTube explainer videos in any Lemo-Opuscar style using our channel's production pipeline. Use when the user asks to create a new channel video, YouTube explainer, or episode from a topic, script, or link with pre-render fact checking, locked af_heart narration, storyboard review, and matching WHY-hook thumbnails.
+description: Create and publish informative YouTube explainer videos in any Lemo-Opuscar style using our channel's production pipeline. Use when the user asks to create a new channel video, YouTube explainer, or episode from a topic, script, or link (with pre-render fact checking, locked af_heart narration, storyboard review, and WHY-hook thumbnails), or upload/manage finished episodes, thumbnails, captions, and banners on YouTube via OAuth Data API v3.
 ---
 
 # YouTube Explainer Studio (`yt-explainer`)
@@ -82,3 +82,50 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
    - For multi-chapter episodes, render each chapter, concatenate via `concat_chapters.sh`, run `merge_srt.py`, and run `blackdetect` on the combined master MP4.
    - Visually inspect `thumbnail.jpg` and key action frames (`still.mjs --range` + `sheet.py` at `0.2 s` around cuts).
    - Confirm `-14 LUFS`, `0` black frames (`blackdetect`), no LemoLab sign-off, and hand back `<slug>.mp4`, `poster.jpg`, `thumbnail.jpg`, `thumbnail.png`, `subtitles_en.srt`, `FACTS.md`, `TREATMENT.md`, and `CREDITS`.
+
+---
+
+## YouTube Content Management & Publishing (Verified Production Split)
+
+When publishing or managing a channel on YouTube, use the verified **Browser Studio (one-time setup) + Headless Data API v3 (`assets/youtube/`)** split:
+
+### 1. Browser vs. API Capability Matrix
+- **Browser UI (`youtube.com` / `studio.youtube.com`) — for one-time & UI-only actions:**
+  - Creating the channel (`youtube.com/create_channel` — Data API v3 has no channel-creation endpoint).
+  - Enabling **Intermediate features** (phone verification in *Settings → Channel → Feature eligibility* — required before custom thumbnails work) and optional **Advanced features**.
+  - Editing channel description, keywords, or publishing private drafts live.
+  - Uploading the **channel profile avatar (`avatar.png`)** — YouTube’s public Data API v3 has no avatar upload endpoint.
+  - *Important Browser Sandbox Limit:* Automated browser `setInputFiles` / `upload_file` on `studio.youtube.com` is blocked (`NAVIGATION_NEEDS_PERMISSION` on Google auth context). **Do not waste turns attempting browser file uploads on YouTube Studio** — use Data API v3 below for videos, thumbnails, captions, and banners, and upload the avatar manually once in Studio.
+- **Headless YouTube Data API v3 (`assets/youtube/`) — for repeatable publishing:**
+  - Resumable MP4 draft uploads (`privacyStatus: "private"` by default, `selfDeclaredMadeForKids: false`).
+  - Custom thumbnails (`thumbnails.set`), English `.srt` captions (`captions.insert`), titles, chapters in description, and tags.
+  - Channel banner upload & binding (`channelBanners.insert` + `channels.update`).
+
+### 2. One-Time OAuth Setup (`assets/youtube/auth_youtube.py`)
+1. In Google Cloud Console, enable **YouTube Data API v3**, add the channel-owner Google account under **OAuth consent screen → Test users**, and download Desktop OAuth JSON to `.credentials/client_secret.json` (`chmod 600`; keep `.credentials/` gitignored).
+2. Install dependencies into a local `.venv`:
+   ```sh
+   python3 -m pip install -r "<skill-dir>/assets/youtube/requirements.txt"
+   ```
+3. Run OAuth with account/channel chooser forced and immediate verification:
+   ```sh
+   python "<skill-dir>/assets/youtube/auth_youtube.py" --creds-dir .credentials --no-browser
+   ```
+   - **Brand Account gotcha:** Open the printed URL in the *exact* browser profile signed into the channel owner account and select the **YouTube Brand Account / channel** (not the empty personal Google profile), otherwise `channels.list(mine=True)` returns `totalResults: 0`.
+
+### 3. Headless Uploads & Banner Updates (`assets/youtube/upload_youtube.py`)
+- **Upload a video draft + thumbnail + `.srt` captions:**
+  ```sh
+  python "<skill-dir>/assets/youtube/upload_youtube.py" \
+    --creds-dir .credentials \
+    --expected-channel-id <UC...> \
+    --video <slug>.mp4 \
+    --title "<Title>" \
+    --description-file <desc.txt> \
+    --tags "tag1,tag2,..." \
+    --thumbnail thumbnail.png \
+    --captions subtitles_en.srt \
+    --privacy private
+  ```
+- **Update channel banner safely:** Pass `--banner banner.png`. The helper copies `brandingSettings.channel` into `channels.update(part="brandingSettings")` so existing channel keywords/metadata are never wiped.
+- **Tag indexing quirk & visibility:** `videos.list` may report `0` tags for a few seconds immediately after `videos.insert` before tags populate; also note that unverified Google Cloud OAuth apps keep API uploads `private` until audited or manually published in Studio.

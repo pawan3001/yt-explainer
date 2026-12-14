@@ -8,6 +8,7 @@ A cross-agent skill and plugin bundle for producing deterministic, fact-checked 
 - `.claude-plugin/plugin.json` & `.claude-plugin/marketplace.json` — Claude Code plugin & marketplace manifests
 - `skills/yt-explainer/SKILL.md` — Portable agent runbook (Antigravity, Claude Code, Codex CLI, Gemini CLI, Claude Desktop)
 - `skills/yt-explainer/assets/template/` — Complete style-agnostic episode pipeline (`timeline.js`, `mix.py`, `build.sh`, `make_storyboard.py`, `new_episode.sh`, multi-chapter `concat_chapters.sh` & `merge_srt.py`, `FACTS.md`, `TREATMENT.md`, `CREDITS`, self-hosted `Inter` OFL font, plus optional `swiss_ui.js` / `ease.js` 2D grid helpers)
+- `skills/yt-explainer/assets/youtube/` — Headless YouTube Data API v3 CLI helpers (`auth_youtube.py`, `upload_youtube.py`, `requirements.txt`) for OAuth token setup, resumable draft uploads, thumbnails, `.srt` captions, and channel banners
 
 ---
 
@@ -109,3 +110,13 @@ cp -R /tmp/yt-explainer/skills/yt-explainer ~/.gemini/skills/yt-explainer
 6. **Master & Thumbnail:** `FPS=24 GRAIN=0 POSTER_T=4.5 ./build.sh` (set `FPS` and `GRAIN` per `STYLE.md`) → outputs `<slug>.mp4` (`-14 LUFS`, 0 black frames), `subtitles_en.srt`, `poster.jpg`, `thumbnail.jpg` (`1920×1080`), and `thumbnail.png` (`1280×720`). For multi-chapter episodes, stitch with `concat_chapters.sh` and offset captions via `merge_srt.py`.
 
 *(Note: For YouTube Shorts, create a separate `1080×1920` vertical layout with `--size 1080x1920` rather than cropping `16:9`.)*
+
+---
+
+## YouTube Publishing (OAuth + Data API v3)
+
+YouTube Studio blocks automated browser file uploads (`setInputFiles`), and YouTube's Data API v3 cannot create channels or set profile avatars. Use the hybrid flow built into `skills/yt-explainer/assets/youtube/`:
+
+1. **In YouTube Studio (once):** Create the channel, verify a phone number under **Settings → Channel → Feature eligibility** (unlocks custom thumbnails), and upload your profile avatar (`avatar.png`).
+2. **One-time OAuth (`auth_youtube.py`):** Save Desktop OAuth `client_secret.json` to `.credentials/`, install `assets/youtube/requirements.txt`, and run `auth_youtube.py --creds-dir .credentials --no-browser` (select the **Brand Account / channel** on Google's chooser so `channels.list(mine=True)` returns your channel ID).
+3. **Headless Drafts & Banner (`upload_youtube.py`):** Upload `<slug>.mp4`, `thumbnail.png`, `subtitles_en.srt`, tags, chapters, and `banner.png` cleanly via OAuth as `private` drafts ready for final review in Studio.
