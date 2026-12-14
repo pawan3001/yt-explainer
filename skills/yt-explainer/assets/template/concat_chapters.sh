@@ -17,3 +17,5 @@ done
 ffmpeg -y -f concat -safe 0 -i "$LIST" -c copy "$OUT"
 echo "Combined $(($#)) chapters -> $OUT"
 ffmpeg -hide_banner -i "$OUT" -af ebur128 -f null - 2>&1 | tail -n 12
+echo "--- QA: silence > 1.2s check ---"
+ffmpeg -hide_banner -i "$OUT" -af "silencedetect=n=-45dB:d=1.2" -vn -f null - 2>&1 | grep -E "silence_start|silence_duration" || echo "No unintended >1.2s silences detected"

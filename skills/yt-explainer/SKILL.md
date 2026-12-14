@@ -16,7 +16,7 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
   2. **Clean frame preference:** Avoid decorative top-right chapter/bar counters unless `STYLE.md` specifically requires HUD telemetry there.
   3. **Myth framing:** When busting a popular myth, state and show the myth **first**, then cut/transition to reveal the true fact.
   4. **Year precision:** Never mix program launch years with first-flight/release years without explicit labels (`LAUNCHED 2006` vs `1963`).
-  5. **Thumbnail:** Auto-generate a matching **`WHY`-hook thumbnail** (`?thumb=1` → `thumbnail.jpg` 1920×1080 + `thumbnail.png` 1280×720) rendered in the episode's chosen Lemo-Opuscar style and palette.
+  5. **Thumbnail:** Auto-generate a matching **`WHY`-hook thumbnail** (`?thumb=1` → `thumbnail.jpg` 1920×1080 + `thumbnail.png` 1280×720) rendered in the episode's chosen Lemo-Opuscar style and palette. Keep high bright-vs-dark contrast so thumbnails pop in YouTube dark-mode feeds, pair recognizable subject visuals/maps with short bold mobile-legible typography, and use the thumbnail to complement (or heighten) the title cleanly.
   6. **Format:** `1920×1080` (`16:9`) by default. For a YouTube Short, design a separate `1080×1920` (`--size 1080x1920`) vertical layout rather than cropping `16:9`.
 
 ---
@@ -34,14 +34,22 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
 
 ### Long-Form (`8+ min`) Multi-Chapter Architecture
 - Split `> 3–8+ min` explainers into modular `90–120 s` chapters (`ch01/`, `ch02/`, …) under a root episode folder so later fixes only re-render the affected chapter:
+  - Target **`8:30–9:15`** raw script pacing so tightening dead air never drops an episode under YouTube's **`8:00`** mid-roll ad floor (`7:29` trap).
+  - Eliminate inter-chapter dead patches: start chapter narration promptly (`t0 ≈ 0.4 s` after intro cut), keep inter-line pauses tight (`0.3–0.45 s`), trim trailing holds after the final subtitle `holdEnd` to `0.4–0.6 s`, and reserve explicit dramatic silences for brief `0.6–0.8 s` beats.
   - Python audio mixing helpers (`mix_core.py`) can be shared across chapters via `../shared/`.
-  - Browser JS modules and `assets/` images must live inside each `chXX/` folder (`serve.mjs` constraint).
+  - Browser JS modules and `assets/` images/region textures must live inside each `chXX/` folder (`serve.mjs` constraint; use `ln -f` or `cp` per chapter).
   - Generate a unified **master storyboard sheet** (2–3 hero stills per chapter across all parts) for user approval before rendering full chapters.
-  - Stitch finished chapters with bundled `assets/template/concat_chapters.sh` and merge captions with `assets/template/merge_srt.py` (uses `ffprobe` per-chapter MP4 durations so master `subtitles_en.srt` stays sample-accurate).
+  - Stitch finished chapters with bundled `assets/template/concat_chapters.sh` and merge captions with `assets/template/merge_srt.py` (uses `ffprobe` per-chapter MP4 durations so master `subtitles_en.srt` stays sample-accurate). For heavy 3D renders exceeding `200 MB`, use `assets/template/split_parts.sh` to create lossless `< 200 MB` chapter-boundary preview copies without touching the master MP4.
+
+### Motion Density, Framing & Video-Stream QA (Especially 3D / Map Styles)
+- **Recognizable framing:** Pull back far enough for **country- or continent-scale recognition** with glowing polygon/border highlights—never zoom so tight into terrain or borders that viewers lose geographic orientation. Guard `180°` Date Line unwrapping cleanly in Pacific views.
+- **Keep screen activity continuous across all styles:** Even in `3D Map Explainer` or atmospheric styles, pair slow camera moves with **large high-contrast HUD overlays, comparison bars, clocks, and kinetic motion-graphics entrances** (spring overshoot pop-ins, sliding cards/accent rules, sweeping clocks, extending map pins)—avoid empty screens or static camera holds.
+- **Avoid `#000` transition dips & under-lit hemispheres:** Never fade all the way to pure black between scenes/chapters, and check globe sun angles on dark ocean sides so `blackdetect` stays at `0`.
+- **Evaluate the final rendered MP4, not just pre-render stills:** In addition to `blackdetect` and `-14 LUFS`, run `ffmpeg silencedetect=n=-45dB:d=1.2` plus a sampled frame-diff static-patch audit (`MAD` over `0.5 s` windows every `10 s` + extracted motion strips) on the final H.264 stream.
 
 ### Kokoro `af_heart` + Whisper (`asr_check.py`) Guardrails
-- **Avoid homophones** in spoken `text` (`deli`→*Delhi*, `parities`→*parodies*, `their`→*they're*, `It still`→*It's still*).
-- **Technical compounds, proper nouns & repeated digits:** Terms like `photodiode`, `Denso Wave`, `Reed-Solomon`, `GS1`, or strings like `1 to 1 to 3 to 1 to 1` frequently trigger Whisper diffs. Use clear spoken phrasing and add `"asr"` overrides in `lines.json` whenever standard orthography or codes differ from natural pronunciation.
+- **Avoid homophones** in spoken `text` (`deli`→*Delhi*, `parities`→*parodies*, `their`→*they're*, `It still`→*It's still*, `capital`→*Capitol*, `won` vs `one` in `22 to 1`).
+- **Technical compounds, proper nouns, times & ordinals:** Terms like `photodiode`, `Denso Wave`, `Reed-Solomon`, `GS1`, `UTC`, rare geographical/person names (`Diomede`, `Sandford`, `Gaurishankar`, `Kotchen`), ordinals (`18th`/`30th`/`31st`), `a.m.`, `World War One`, and repeated digit strings (`1 to 1 to 3 to 1 to 1`) frequently trigger Whisper diffs. Use clear spoken phrasing and add `"asr"` overrides in `lines.json` whenever standard orthography or codes differ from natural pronunciation.
 
 ---
 
@@ -53,7 +61,7 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
      ```sh
      sh "<skill-dir>/assets/template/new_episode.sh" <episode-slug> "<target-parent-dir>"
      ```
-     *(Omit `<target-parent-dir>` when already in your desired workspace/projects directory; pass your scratch/projects folder if no workspace is active. For `8+ min` multi-chapter episodes, also copy `concat_chapters.sh` and `merge_srt.py` to the root series folder.)*
+     *(Omit `<target-parent-dir>` when already in your desired workspace/projects directory; pass your scratch/projects folder if no workspace is active. For `8+ min` multi-chapter episodes, also copy `concat_chapters.sh`, `merge_srt.py`, and `split_parts.sh` to the root series folder.)*
 
 2. **Fact-Check First (`FACTS.md`):**
    - Verify **every** claim, date, count, completeness check (don't omit outliers), popular myth, and concrete decoding step *before* writing narration. Record sources in `FACTS.md`.
@@ -79,9 +87,9 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
      ```sh
      FPS=24 GRAIN=0 POSTER_T=<keyframe-sec> ./build.sh
      ```
-   - For multi-chapter episodes, render each chapter, concatenate via `concat_chapters.sh`, run `merge_srt.py`, and run `blackdetect` on the combined master MP4.
-   - Visually inspect `thumbnail.jpg` and key action frames (`still.mjs --range` + `sheet.py` at `0.2 s` around cuts).
-   - Confirm `-14 LUFS`, `0` black frames (`blackdetect`), no LemoLab sign-off, and hand back `<slug>.mp4`, `poster.jpg`, `thumbnail.jpg`, `thumbnail.png`, `subtitles_en.srt`, `FACTS.md`, `TREATMENT.md`, and `CREDITS`.
+   - For multi-chapter episodes, render each chapter, concatenate via `concat_chapters.sh` (includes `silencedetect`), run `merge_srt.py`, confirm runtime stays `> 8:00` if targeting mid-roll eligibility, and run `blackdetect` + `split_parts.sh` (if `> 200 MB` remote preview copies are needed) on the combined master MP4.
+   - Visually inspect `thumbnail.jpg` and key action frames (`still.mjs --range` + `sheet.py` at `0.2 s` around cuts, plus rendered MP4 motion strips / static-patch check).
+   - Confirm `-14 LUFS`, `0` black frames (`blackdetect`), no unintended `> 1.2 s` silences, no LemoLab sign-off, and hand back `<slug>.mp4`, `poster.jpg`, `thumbnail.jpg`, `thumbnail.png`, `subtitles_en.srt`, `FACTS.md`, `TREATMENT.md`, and `CREDITS`.
 
 ---
 
