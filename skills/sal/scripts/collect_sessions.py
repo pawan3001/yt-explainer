@@ -1,18 +1,83 @@
-"""Incremental, streaming scanner for WorldSchematic conversations across Antigravity and Claude Code.
+"""Portable, incremental streaming scanner for project conversations across Antigravity and Claude Code.
 
-Phase 1 (default) is strictly read-only on skills/plugins and produces a compact markdown/JSON digest
-of unreviewed or updated conversations. Passing --mark-reviewed updates the review ledger after
-the user has explicitly approved applying retrospective changes.
+Auto-resolves the target project from --workspace (default: current working directory):
+  - Claude Code: scans matching encoded project dirs across $CLAUDE_CONFIG_DIR, ~/.claude, and ~/.claude-personal
+  - Antigravity: resolves project ID from --project-id, $ANTIGRAVITY_PROJECT_ID, or ~/.gemini/config/projects/*.json,
+    calls ConversationService/ListConversations when available, and matches brain transcripts referencing the workspace.
+
+Phase 1 (default) is strictly read-only on skills/plugins and writes only a compact digest.
+Passing --mark-reviewed records reviewed sessions in <workspace>/.sal_reviewed.json after explicit user approval.
 """
 import argparse
 import json
 import os
+import re
 import urllib.request
 from pathlib import Path
 
-DEFAULT_CLAUDE_DIR = Path.home() / ".claude-personal/projects/-Users-pawan-salunke--gemini-antigravity-scratch-worldschematic"
 DEFAULT_AGY_BRAIN = Path.home() / ".gemini/antigravity/brain"
-ALERT_TERMS = ("DIFF ", "BAD ", "hold too short", "Traceback", "Invalid schema", "Error:", "ERROR:", "blackdetect", "freezedetect", "silencedetect", "NAVIGATION_NEEDS_PERMISSION")
+DEFAULT_AGY_PROJECTS = Path.home() / ".gemini/config/projects"
+ALERT_TERMS = (
+    "DIFF ",
+    "BAD ",
+    "hold too short",
+    "Traceback",
+    "Invalid schema",
+    "Error:",
+    "ERROR:",
+    "ModuleNotFoundError",
+    "blackdetect",
+    "freezedetect",
+    "silencedetect",
+    "NAVIGATION_NEEDS_PERMISSION",
+)
+
+
+def encode_claude_project(workspace: Path) -> str:
+    return re.sub(r"[^A-Za-z0-9-]", "-", str(workspace))
+
+
+def discover_claude_dirs(workspace: Path, explicit_dir: str) -> list[Path]:
+    if explicit_dir:
+        p = Path(explicit_dir).expanduser().resolve()
+        return [p] if p.exists() else []
+    slug = encode_claude_project(workspace)
+    roots = []
+    env_cfg = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
+    if env_cfg:
+        roots.append(Path(env_cfg).expanduser())
+    roots.extend([Path.home() / ".claude", Path.home() / ".claude-personal"])
+
+    seen = set()
+    dirs = []
+    for root in roots:
+        cand = (root / "projects" / slug).expanduser()
+        if cand.exists() and str(cand.resolve()) not in seen:
+            seen.add(str(cand.resolve()))
+            dirs.append(cand)
+    return dirs
+
+
+def resolve_project_id(workspace: Path, explicit_id: str) -> str:
+    if explicit_id:
+        return explicit_id
+    env_pid = os.environ.get("ANTIGRAVITY_PROJECT_ID", "").strip()
+    if env_pid:
+        return env_pid
+    if not DEFAULT_AGY_PROJECTS.exists():
+        return ""
+    target_uri = workspace.as_uri().rstrip("/")
+    target_path = str(workspace).rstrip("/")
+    for p in sorted(DEFAULT_AGY_PROJECTS.glob("*.json")):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        for res in d.get("projectResources", {}).get("resources", []):
+            uri = str(res.get("folderUri", "")).rstrip("/")
+            if uri == target_uri or uri == f"file://{target_path}":
+                return d.get("id", "")
+    return ""
 
 
 def load_ledger(path: Path) -> dict:
@@ -98,20 +163,21 @@ def scan_claude_file(path: Path) -> dict:
     }
 
 
-def scan_agy_file(path: Path, project_conv_ids: set[str], current_conv_id: str) -> dict | None:
+def scan_agy_file(path: Path, project_conv_ids: set[str], current_conv_id: str, match_tokens: list[str]) -> dict | None:
     cid = path.parents[2].name
     if cid == current_conv_id:
         return None
-    in_project = cid in project_conv_ids
+    matched = cid in project_conv_ids
     user_msgs = []
     alerts = []
-    mentions_ws = in_project
     lines = 0
     with path.open(encoding="utf-8", errors="replace") as f:
         for i, raw in enumerate(f, 1):
             lines = i
-            if not mentions_ws and any(tok in raw.lower() for tok in ("worldschematic", "yt-explainer", "why-time-zones-broken", "how-barcodes-work", "aircraft-naming", "credit-card")):
-                mentions_ws = True
+            if not matched and match_tokens:
+                low = raw.lower()
+                if any(tok in low for tok in match_tokens):
+                    matched = True
             try:
                 d = json.loads(raw)
             except Exception:
@@ -126,7 +192,7 @@ def scan_agy_file(path: Path, project_conv_ids: set[str], current_conv_id: str) 
                 is_cmd_fail = s.startswith("Command exited with code ") and not s.startswith("Command exited with code 0")
                 if (is_cmd_fail or any(w in s for w in ALERT_TERMS)) and "Showing lines" not in s and "0 mismatches" not in s and "mismatches: 0" not in s:
                     alerts.append((i, s[:320].replace("\n", " | ")))
-    if not mentions_ws or not user_msgs:
+    if not matched or not user_msgs:
         return None
     return {
         "key": f"agy:{cid}",
@@ -141,34 +207,44 @@ def scan_agy_file(path: Path, project_conv_ids: set[str], current_conv_id: str) 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Collect compact digests of unreviewed WorldSchematic conversations.")
-    parser.add_argument("--workspace", default="/Users/pawan.salunke/.gemini/antigravity/scratch/worldschematic")
-    parser.add_argument("--project-id", default="01ff78a2-a7f0-4af3-acbd-27a337058fdf")
-    parser.add_argument("--claude-dir", default=str(DEFAULT_CLAUDE_DIR))
+    parser = argparse.ArgumentParser(description="Collect compact digests of unreviewed conversations for any workspace.")
+    parser.add_argument("--workspace", default="", help="Target project directory (defaults to current working directory)")
+    parser.add_argument("--project-id", default="", help="Optional Antigravity project ID (auto-detected if omitted)")
+    parser.add_argument("--claude-dir", default="", help="Optional explicit Claude Code project directory override")
     parser.add_argument("--agy-brain", default=str(DEFAULT_AGY_BRAIN))
-    parser.add_argument("--ledger", default="", help="Defaults to <workspace>/.retro_reviewed.json")
+    parser.add_argument("--keyword", action="append", default=[], help="Optional extra keyword to match unlinked Antigravity transcripts")
+    parser.add_argument("--ledger", default="", help="Defaults to <workspace>/.sal_reviewed.json")
     parser.add_argument("--out", default="", help="Optional markdown digest output file")
     parser.add_argument("--mark-reviewed", nargs="*", default=None, help="Mark session keys or IDs as reviewed")
     args = parser.parse_args()
 
-    workspace = Path(args.workspace).expanduser().resolve()
-    ledger_path = Path(args.ledger).expanduser().resolve() if args.ledger else (workspace / ".retro_reviewed.json")
+    workspace = Path(args.workspace).expanduser().resolve() if args.workspace else Path.cwd().resolve()
+    project_id = resolve_project_id(workspace, args.project_id)
+    claude_dirs = discover_claude_dirs(workspace, args.claude_dir)
+
+    ledger_path = Path(args.ledger).expanduser().resolve() if args.ledger else (workspace / ".sal_reviewed.json")
     ledger = load_ledger(ledger_path)
     reviewed = ledger.setdefault("reviewed", {})
 
-    # Discover all candidate sessions
     sessions = []
-    claude_dir = Path(args.claude_dir).expanduser()
-    if claude_dir.exists():
-        for p in sorted(claude_dir.glob("*.jsonl")):
+    for cdir in claude_dirs:
+        for p in sorted(cdir.glob("*.jsonl")):
             sessions.append(scan_claude_file(p))
 
     agy_brain = Path(args.agy_brain).expanduser()
-    project_ids = list_antigravity_project_ids(args.project_id)
+    project_conv_ids = list_antigravity_project_ids(project_id)
     current_cid = os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "")
+
+    # Match unlinked Antigravity sessions safely by exact workspace path, folder slug (when >= 5 chars), or explicit --keyword
+    match_tokens = [str(workspace).lower()]
+    if len(workspace.name) >= 5:
+        match_tokens.append(f"/{workspace.name.lower()}/")
+        match_tokens.append(workspace.name.lower())
+    match_tokens.extend(k.lower() for k in args.keyword if k.strip())
+
     if agy_brain.exists():
         for p in sorted(agy_brain.glob("*/.system_generated/logs/transcript.jsonl")):
-            item = scan_agy_file(p, project_ids, current_cid)
+            item = scan_agy_file(p, project_conv_ids, current_cid, match_tokens)
             if item:
                 sessions.append(item)
 
@@ -191,10 +267,15 @@ def main() -> None:
             pending.append(s)
 
     if not pending:
-        print("NO_NEW_SESSIONS")
+        print(f"NO_NEW_SESSIONS (workspace={workspace.name}, project_id={project_id or 'none'})")
         return
 
-    md = ["# WorldSchematic Unreviewed Session Digest\n"]
+    md = [
+        f"# SAL Unreviewed Session Digest — `{workspace.name}`\n",
+        f"- **Workspace:** `{workspace}`",
+        f"- **Antigravity Project ID:** `{project_id or 'auto-not-found'}`",
+        f"- **Claude Dirs Checked:** `{', '.join(str(d) for d in claude_dirs) or 'none'}`\n",
+    ]
     for s in pending:
         prev_lines = reviewed.get(s["key"], {}).get("lines", 0)
         status = "UPDATED" if prev_lines else "NEW"
