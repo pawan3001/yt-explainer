@@ -1,8 +1,8 @@
 {
   "name": "yt-explainer",
   "displayName": "YouTube Explainer Studio",
-  "version": "1.5.0",
-  "description": "Channel production and retrospective improvement plugin for informative YouTube explainers across any Lemo-Opuscar style, with pre-render fact checks, locked af_heart narration, storyboard review, WHY/whole-video thumbnails, OAuth YouTube publishing, and yt-retro process audits.",
+  "version": "1.5.1",
+  "description": "Channel production and Skill Auto Learn (SAL) plugin for informative YouTube explainers across any Lemo-Opuscar style, with pre-render fact checks, locked af_heart narration, storyboard review, WHY/whole-video thumbnails, OAuth YouTube publishing, and SAL process audits.",
   "author": {
     "name": "pawan3001",
     "url": "https://github.com/pawan3001"
@@ -14,6 +14,6 @@
     "Create a new channel explainer video about why highway interstates skip numbers",
     "Pick the best Lemo-Opuscar style and turn this topic into a YouTube explainer",
     "Upload this finished episode, thumbnail, and .srt captions to YouTube as a private draft",
-    "Run yt-retro to review recent worldschematic conversations and propose skill improvements"
+    "Run sal to review recent worldschematic conversations and propose skill improvements"
   ]
 }

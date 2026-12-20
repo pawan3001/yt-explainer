@@ -1,9 +1,9 @@
 ---
-name: yt-retro
-description: Review new or updated WorldSchematic conversations across Antigravity and Claude Code, extract non-regressive process and skill learnings, propose diffs for explicit user approval, and update yt-explainer only after approval. Use when running a channel retrospective or scheduled process-improvement review.
+name: sal
+description: Skill Auto Learn (SAL) — review new or updated WorldSchematic conversations across Antigravity and Claude Code, extract non-regressive process and skill learnings, propose diffs for explicit user approval, and update yt-explainer only after approval. Use when running SAL or a scheduled process-improvement review.
 ---
 
-# WorldSchematic Process & Skill Retrospective (`yt-retro`)
+# Skill Auto Learn (`sal`)
 
 Safely evolve **`yt-explainer`** and your **`worldschematic`** channel pipeline from real production conversations—with **zero unapproved edits** and **zero regressions**.
 
@@ -25,7 +25,7 @@ Run the bundled incremental scanner (streams large logs cleanly without loading 
 python3 "<skill-dir>/scripts/collect_sessions.py" \
   --workspace "/Users/pawan.salunke/.gemini/antigravity/scratch/worldschematic" \
   --project-id "01ff78a2-a7f0-4af3-acbd-27a337058fdf" \
-  --out "/Users/pawan.salunke/.gemini/antigravity/scratch/worldschematic/.retro_latest_digest.md"
+  --out "/Users/pawan.salunke/.gemini/antigravity/scratch/worldschematic/.sal_latest_digest.md"
 ```
 
 - **Sources scanned:**
@@ -46,7 +46,7 @@ For **every** candidate update, run a **Regression Audit** against current `yt-e
 - Reject or flag anything that would break existing single-episode, multi-chapter, `af_heart`, or `Lemo-Opuscar` invariants.
 
 ### Step 3: Present Proposal & Wait for Explicit Approval
-Write a concise proposal to the user (and save a copy in `.retro_latest_proposal.md` if helpful):
+Write a concise proposal to the user (and save a copy in `.sal_latest_proposal.md` if helpful):
 - Which sessions were reviewed (IDs, timestamps, turn counts).
 - Numbered list of proposed improvements, each showing:
   - **Source evidence** (exact failure or user feedback observed)
