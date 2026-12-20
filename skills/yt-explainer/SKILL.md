@@ -16,8 +16,8 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
   2. **Clean frame preference:** Avoid decorative top-right chapter/bar counters unless `STYLE.md` specifically requires HUD telemetry there.
   3. **Myth framing:** When busting a popular myth, state and show the myth **first**, then cut/transition to reveal the true fact.
   4. **Year precision:** Never mix program launch years with first-flight/release years without explicit labels (`LAUNCHED 2006` vs `1963`).
-  5. **Thumbnail:** Auto-generate a matching **`WHY`-hook thumbnail** (`?thumb=1` → `thumbnail.jpg` 1920×1080 + `thumbnail.png` 1280×720) rendered in the episode's chosen Lemo-Opuscar style and palette. Keep high bright-vs-dark contrast so thumbnails pop in YouTube dark-mode feeds, pair recognizable subject visuals/maps with short bold mobile-legible typography, and use the thumbnail to complement (or heighten) the title cleanly.
-  6. **Format:** `1920×1080` (`16:9`) by default. For a YouTube Short, design a separate `1080×1920` (`--size 1080x1920`) vertical layout rather than cropping `16:9`.
+  5. **Thumbnail:** Auto-generate a matching thumbnail (`?thumb=1` → `thumbnail.jpg` 1920×1080 + `thumbnail.png` 1280×720) rendered in the episode's chosen Lemo-Opuscar style and palette. Offer **2–3 thumbnail headline candidates** upfront (pairing a **`WHY`-hook** option with a clear **whole-video summary headline** such as `WHAT YOUR CARD NUMBER MEANS` so the user can choose). Keep high bright-vs-dark contrast so thumbnails pop in YouTube dark-mode feeds, pair recognizable subject visuals/maps with short bold mobile-legible typography, and avoid merely duplicating the video title word-for-word.
+  6. **Format:** `1920×1080` (`16:9`) by default. For a YouTube Short (`<= 2 min`), build a fresh `1080×1920` (`--size 1080x1920`) vertical cut rather than cropping `16:9` (see Shorts workflow below).
 
 ---
 
@@ -32,24 +32,33 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
 - For visual richness (especially in `3+` or `8+` min episodes), generate custom editorial illustrations (`image-generator`) with prompts explicitly matched to the chosen `STYLE.md` palette and ink aesthetic—never paste generic stock photos—and visually inspect every image before use.
 - Place images inside the episode's (or each chapter's) local `assets/` directory and preload them before setting `window.READY = true`. *(Because `serve.mjs` sandboxes `/@film/` to `$HERE`, browser fetches cannot escape above the episode/chapter folder.)*
 
-### Long-Form (`8+ min`) Multi-Chapter Architecture
+### Long-Form Pacing, Multi-Chapter & Shortening Rules
+- **Right-size length at `TREATMENT.md` stage:** Confirm up front whether the topic fits a tight **`4–5 min`** cut or an **`8:30–9:15`** raw script (`8+ min` mid-roll ad target; gives headroom so trimming dead air never drops below `8:00`). Keep cold-open hooks/gags brisk (`<= 8–10 s` after narration starts), and never drop complete key-fact sets (e.g., all digits `0–9`) when trimming padding.
 - Split `> 3–8+ min` explainers into modular `90–120 s` chapters (`ch01/`, `ch02/`, …) under a root episode folder so later fixes only re-render the affected chapter:
-  - Target **`8:30–9:15`** raw script pacing so tightening dead air never drops an episode under YouTube's **`8:00`** mid-roll ad floor (`7:29` trap).
   - Eliminate inter-chapter dead patches: start chapter narration promptly (`t0 ≈ 0.4 s` after intro cut), keep inter-line pauses tight (`0.3–0.45 s`), trim trailing holds after the final subtitle `holdEnd` to `0.4–0.6 s`, and reserve explicit dramatic silences for brief `0.6–0.8 s` beats.
   - Python audio mixing helpers (`mix_core.py`) can be shared across chapters via `../shared/`.
   - Browser JS modules and `assets/` images/region textures must live inside each `chXX/` folder (`serve.mjs` constraint; use `ln -f` or `cp` per chapter).
   - Generate a unified **master storyboard sheet** (2–3 hero stills per chapter across all parts) for user approval before rendering full chapters.
   - Stitch finished chapters with bundled `assets/template/concat_chapters.sh` and merge captions with `assets/template/merge_srt.py` (uses `ffprobe` per-chapter MP4 durations so master `subtitles_en.srt` stays sample-accurate). For heavy 3D renders exceeding `200 MB`, use `assets/template/split_parts.sh` to create lossless `< 200 MB` chapter-boundary preview copies without touching the master MP4.
+- **Shortening an existing video without re-animating:** If asked to cut a finished build shorter (e.g., `8:27 -> 4–5 min`), propose the cut table first, then remap timestamps non-destructively via an EDL layer (`make_edl.py`) instead of re-animating—keeping `dur.json` built from the full `lines.json` and **re-running `readcheck.mjs`** so trimmed stretches don't cut text holds below `chars/15 + 1.5 s`.
+- **Style variants & context hygiene:** When producing the same script in multiple Lemo-Opuscar styles, build **one style per session** (`/compact` or start a new session between styles), copy `FACTS.md` and `out/voices/` (`dur.json` + `.wav`s) directly instead of re-synthesizing, and **never skip storyboard/`readcheck`/MP4 QA checks** to save tokens.
 
-### Motion Density, Framing & Video-Stream QA (Especially 3D / Map Styles)
+### Vertical YouTube Shorts / Reels (`9:16`, `1080×1920`, `<= 2 min`)
+- **Co-select highlights first:** Present a numbered, second-budgeted list of every point covered in the long episode so the user chooses which beats belong in the Short.
+- **Write a fresh cohesive script:** Rewrite and re-pace transitions so it plays as one complete story (never rough-stitch long-form clips), re-layout visuals natively at `1080×1920`, time picture beats to Whisper word timestamps (`words.json`), enforce `>= 0.7 s` subtitle gaps, and place captions safely above **`y ≈ 1530`** so Shorts/Reels UI buttons never cover them.
+
+### Motion Density, Framing & Video-Stream QA (`blackdetect`, `freezedetect`, `readcheck`)
 - **Recognizable framing:** Pull back far enough for **country- or continent-scale recognition** with glowing polygon/border highlights—never zoom so tight into terrain or borders that viewers lose geographic orientation. Guard `180°` Date Line unwrapping cleanly in Pacific views.
-- **Keep screen activity continuous across all styles:** Even in `3D Map Explainer` or atmospheric styles, pair slow camera moves with **large high-contrast HUD overlays, comparison bars, clocks, and kinetic motion-graphics entrances** (spring overshoot pop-ins, sliding cards/accent rules, sweeping clocks, extending map pins)—avoid empty screens or static camera holds.
-- **Avoid `#000` transition dips & under-lit hemispheres:** Never fade all the way to pure black between scenes/chapters, and check globe sun angles on dark ocean sides so `blackdetect` stays at `0`.
-- **Evaluate the final rendered MP4, not just pre-render stills:** In addition to `blackdetect` and `-14 LUFS`, run `ffmpeg silencedetect=n=-45dB:d=1.2` plus a sampled frame-diff static-patch audit (`MAD` over `0.5 s` windows every `10 s` + extracted motion strips) on the final H.264 stream.
+- **Keep screen activity continuous across all styles:** Even in `3D Map Explainer`, `dark-keynote`, or atmospheric styles, pair slow camera moves with **large high-contrast HUD overlays, comparison bars, clocks, and kinetic motion-graphics entrances** (spring overshoot pop-ins, sliding cards/accent rules, sweeping clocks, extending map pins)—avoid empty screens or static camera holds.
+- **Style-specific render guards:**
+  - *Clean no-grain styles (`GRAIN=0`, e.g., `dark-keynote`):* Add a subtle continuous camera drift or push-in so `freezedetect` doesn't flag `4–6 s` static holds.
+  - *Dark-background styles (`dark-keynote`) & chapter fades:* Lift stage ambient glow above `#050507` and never dip transitions to pure `#000`, and check globe sun angles on dark ocean hemispheres so `blackdetect` stays `0`.
+  - *Overshoot / `back` easing (`midcentury-toon`):* Keep text boxes **`>= 60 px` inset** from all frame edges so pop-in overshoot doesn't swing text outside the viewport and fail `readcheck.mjs` (`never fully visible`).
+- **Evaluate the final rendered MP4, not just pre-render stills:** In addition to `blackdetect`, `freezedetect`, and `-14 LUFS`, run `ffmpeg silencedetect=n=-45dB:d=1.2` plus a sampled frame-diff static-patch audit (`MAD` over `0.5 s` windows every `10 s` + extracted motion strips) on the final H.264 stream.
 
 ### Kokoro `af_heart` + Whisper (`asr_check.py`) Guardrails
-- **Avoid homophones** in spoken `text` (`deli`→*Delhi*, `parities`→*parodies*, `their`→*they're*, `It still`→*It's still*, `capital`→*Capitol*, `won` vs `one` in `22 to 1`).
-- **Technical compounds, proper nouns, times & ordinals:** Terms like `photodiode`, `Denso Wave`, `Reed-Solomon`, `GS1`, `UTC`, rare geographical/person names (`Diomede`, `Sandford`, `Gaurishankar`, `Kotchen`), ordinals (`18th`/`30th`/`31st`), `a.m.`, `World War One`, and repeated digit strings (`1 to 1 to 3 to 1 to 1`) frequently trigger Whisper diffs. Use clear spoken phrasing and add `"asr"` overrides in `lines.json` whenever standard orthography or codes differ from natural pronunciation.
+- **Avoid homophones** in spoken `text` (`deli`→*Delhi*, `parities`→*parodies*, `their`→*they're*, `It still`→*It's still*, `capital`→*Capitol*, `won` vs `one` in `22 to 1`, `a four` vs `before` as in `type a four`→`type before`, `solved this` vs `solve this`).
+- **Technical compounds, proper nouns, times & ordinals:** Terms like `photodiode`, `Denso Wave`, `Reed-Solomon`, `GS1`, `UTC`, rare geographical/person names (`Diomede`, `Sandford`, `Gaurishankar`, `Kotchen`, `Luhn`→`"asr": "Loon"`), ordinals (`18th`/`30th`/`31st`), `a.m.`, `World War One`, and repeated digit strings (`1 to 1 to 3 to 1 to 1`) frequently trigger Whisper diffs. Use clear spoken phrasing and add `"asr"` overrides in `lines.json` whenever standard orthography or codes differ from natural pronunciation.
 
 ---
 

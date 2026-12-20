@@ -1,5 +1,9 @@
 {
   "name": "yt-explainer",
+  "owner": {
+    "name": "pawan3001",
+    "url": "https://github.com/pawan3001"
+  },
   "metadata": {
     "description": "YouTube Explainer Studio: cross-style YouTube explainer production pipeline layered on Lemo-Opuscar."
   },

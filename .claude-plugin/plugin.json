@@ -1,7 +1,7 @@
 {
   "name": "yt-explainer",
   "description": "Channel production skill and pipeline template for informative YouTube explainers across any Lemo-Opuscar style, with pre-render fact checks, locked af_heart narration, storyboard review, WHY-hook thumbnails, and OAuth YouTube Data API publishing.",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": {
     "name": "pawan3001",
     "url": "https://github.com/pawan3001"

@@ -109,7 +109,7 @@ cp -R /tmp/yt-explainer/skills/yt-explainer ~/.gemini/skills/yt-explainer
 5. **Storyboard Gate:** `./build.sh storyboard` → review `storyboard_sheet.jpg` (or unified master storyboard sheet for multi-chapter builds; guard dark-side sun angles and `#000` fades) before full render.
 6. **Master & Thumbnail:** `FPS=24 GRAIN=0 POSTER_T=4.5 ./build.sh` (set `FPS` and `GRAIN` per `STYLE.md`) → outputs `<slug>.mp4` (`-14 LUFS`, 0 black frames), `subtitles_en.srt`, `poster.jpg`, plus high-contrast `thumbnail.jpg` (`1920×1080`) & `thumbnail.png` (`1280×720`). For multi-chapter episodes, stitch with `concat_chapters.sh` (includes `silencedetect`), offset captions via `merge_srt.py`, and use `split_parts.sh` if a heavy 3D master exceeds `200 MB` for remote review.
 
-*(Note: For YouTube Shorts, create a separate `1080×1920` vertical layout with `--size 1080x1920` rather than cropping `16:9`.)*
+*(Note: For YouTube Shorts (`<= 2 min`), let the user pick highlights from a timed outline, write a fresh cohesive script, sync beats to `words.json`, keep caption gaps `>= 0.7 s`, and render a dedicated `1080×1920` layout with `--size 1080x1920` above the bottom `y ≈ 1530` Shorts UI zone rather than cropping `16:9`.)*
 
 ---
 
