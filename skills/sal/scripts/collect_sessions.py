@@ -61,22 +61,21 @@ def discover_claude_dirs(workspace: Path, explicit_dir: str) -> list[Path]:
 def resolve_project_id(workspace: Path, explicit_id: str) -> str:
     if explicit_id:
         return explicit_id
+    if DEFAULT_AGY_PROJECTS.exists():
+        target_uri = workspace.as_uri().rstrip("/")
+        target_path = str(workspace).rstrip("/")
+        for p in sorted(DEFAULT_AGY_PROJECTS.glob("*.json")):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            for res in d.get("projectResources", {}).get("resources", []):
+                uri = str(res.get("folderUri", "")).rstrip("/")
+                if uri == target_uri or uri == f"file://{target_path}":
+                    return d.get("id", "")
     env_pid = os.environ.get("ANTIGRAVITY_PROJECT_ID", "").strip()
-    if env_pid:
+    if env_pid and env_pid != "outside-of-project":
         return env_pid
-    if not DEFAULT_AGY_PROJECTS.exists():
-        return ""
-    target_uri = workspace.as_uri().rstrip("/")
-    target_path = str(workspace).rstrip("/")
-    for p in sorted(DEFAULT_AGY_PROJECTS.glob("*.json")):
-        try:
-            d = json.loads(p.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        for res in d.get("projectResources", {}).get("resources", []):
-            uri = str(res.get("folderUri", "")).rstrip("/")
-            if uri == target_uri or uri == f"file://{target_path}":
-                return d.get("id", "")
     return ""
 
 
