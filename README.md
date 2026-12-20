@@ -6,7 +6,8 @@ A cross-agent skill and plugin bundle for producing deterministic, fact-checked 
 
 - `plugin.json` — Antigravity plugin manifest
 - `.claude-plugin/plugin.json` & `.claude-plugin/marketplace.json` — Claude Code plugin & marketplace manifests
-- `skills/yt-explainer/SKILL.md` — Portable agent runbook (Antigravity, Claude Code, Codex CLI, Gemini CLI, Claude Desktop)
+- `skills/yt-explainer/SKILL.md` — Portable episode production & YouTube publishing runbook (Antigravity, Claude Code, Codex CLI, Gemini CLI, Claude Desktop)
+- `skills/yt-retro/SKILL.md` & `skills/yt-retro/scripts/collect_sessions.py` — Incremental process/skill retrospective agent (`yt-retro`): scans `worldschematic` conversations across Antigravity and Claude Code, audits non-regressive improvements, and waits for explicit user approval before editing skills or pushing updates
 - `skills/yt-explainer/assets/template/` — Complete style-agnostic episode pipeline (`timeline.js`, `mix.py`, `build.sh`, `make_storyboard.py`, `new_episode.sh`, multi-chapter `concat_chapters.sh`, `merge_srt.py` & `split_parts.sh`, `FACTS.md`, `TREATMENT.md`, `CREDITS`, self-hosted `Inter` OFL font, plus optional `swiss_ui.js` / `ease.js` 2D grid helpers)
 - `skills/yt-explainer/assets/youtube/` — Headless YouTube Data API v3 CLI helpers (`auth_youtube.py`, `upload_youtube.py`, `requirements.txt`) for OAuth token setup, resumable draft uploads, thumbnails, `.srt` captions, and channel banners
 
