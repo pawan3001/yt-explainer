@@ -116,6 +116,8 @@ cp -R /tmp/yt-explainer/skills/yt-explainer ~/.gemini/skills/yt-explainer
 
 ## YouTube Publishing (OAuth + Data API v3)
 
+> **New here? Follow [YOUTUBE_SETUP.md](YOUTUBE_SETUP.md)** — simple one-time steps to connect *your own* channel. The plugin ships no YouTube access; each user creates their own Google sign-in app.
+
 YouTube Studio blocks automated browser file uploads (`setInputFiles`), and YouTube's Data API v3 cannot create channels or set profile avatars. Use the hybrid flow built into `skills/yt-explainer/assets/youtube/`:
 
 1. **In YouTube Studio (once):** Create the channel, verify a phone number under **Settings → Channel → Feature eligibility** (unlocks custom thumbnails), and upload your profile avatar (`avatar.png`).
