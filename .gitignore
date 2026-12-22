@@ -6,3 +6,5 @@ stills/
 storyboard_sheet.jpg
 __pycache__/
 *.pyc
+.credentials/
+.venv/
