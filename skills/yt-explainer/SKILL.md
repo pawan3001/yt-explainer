@@ -144,5 +144,6 @@ When publishing or managing a channel on YouTube, use the verified **Browser Stu
     --captions subtitles_en.srt \
     --privacy private
   ```
+- **Shorts thumbnail timing (`shortsAspectRatio`):** Per YouTube's `thumbnails.set` API spec, for Shorts (`9:16`) you must call `thumbnails.set` **only after** `processingDetails.processingStatus` reaches `succeeded`, otherwise `shortsAspectRatio` (`sardefault.jpg`) is omitted. `upload_youtube.py` automatically polls for processing completion before attaching `--thumbnail` (adjust with `--thumbnail-wait-timeout`, or re-apply to an existing video via `--video-id <ID> --thumbnail thumbnail_short.jpg`).
 - **Update channel banner safely:** Pass `--banner banner.png`. The helper copies `brandingSettings.channel` into `channels.update(part="brandingSettings")` so existing channel keywords/metadata are never wiped.
 - **Tag indexing quirk & visibility:** `videos.list` may report `0` tags for a few seconds immediately after `videos.insert` before tags populate; also note that unverified Google Cloud OAuth apps keep API uploads `private` until audited or manually published in Studio.

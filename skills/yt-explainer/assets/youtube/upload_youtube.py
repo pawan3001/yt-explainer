@@ -56,6 +56,66 @@ def upload_banner(youtube, channel_item: dict, banner_path: Path) -> dict:
     }
 
 
+def wait_for_processing(youtube, video_id: str, timeout_s: int = 300) -> str:
+    """Poll until YouTube finishes processing video_id (required before Shorts thumbnails.set)."""
+    start = time.time()
+    while time.time() - start < timeout_s:
+        items = youtube.videos().list(id=video_id, part="processingDetails,status").execute().get("items", [])
+        if not items:
+            raise RuntimeError(f"Video {video_id} not found while waiting for processing.")
+        proc = items[0].get("processingDetails", {}).get("processingStatus")
+        up = items[0].get("status", {}).get("uploadStatus")
+        if proc == "succeeded" or up == "processed":
+            print(f"processing succeeded ({int(time.time() - start)}s)", flush=True)
+            return proc or up
+        if proc in ("failed", "terminated") or up in ("failed", "rejected"):
+            raise RuntimeError(f"Video {video_id} processing failed: processingStatus={proc}, uploadStatus={up}")
+        time.sleep(5)
+    print(f"warning: processing poll timed out after {timeout_s}s; proceeding with thumbnails.set", flush=True)
+    return "timeout"
+
+
+def set_thumbnail(youtube, video_id: str, thumbnail_path: Path, wait_timeout_s: int = 300) -> dict:
+    """Attach a custom thumbnail after processing completes so Shorts populate shortsAspectRatio."""
+    if wait_timeout_s > 0:
+        wait_for_processing(youtube, video_id, timeout_s=wait_timeout_s)
+    thumb_mime = "image/jpeg" if thumbnail_path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+    thumb_resp = youtube.thumbnails().set(
+        videoId=video_id,
+        media_body=MediaFileUpload(str(thumbnail_path), mimetype=thumb_mime),
+    ).execute()
+    items = thumb_resp.get("items", [])
+    print(f"thumbnail set (items={len(items)})", flush=True)
+    time.sleep(2)
+    verify_v = youtube.videos().list(id=video_id, part="snippet,status").execute()["items"][0]
+    thumbs = verify_v["snippet"].get("thumbnails", {})
+    return {
+        "video_id": video_id,
+        "thumbnail_items": len(items),
+        "thumbnail_keys": list(thumbs.keys()),
+        "shorts_aspect_ratio": thumbs.get("shortsAspectRatio"),
+    }
+
+
+def upload_captions(youtube, video_id: str, captions_path: Path) -> str:
+    """Upload an English .srt caption track to video_id and return its caption ID."""
+    cap_resp = youtube.captions().insert(
+        part="snippet",
+        body={
+            "snippet": {
+                "videoId": video_id,
+                "language": "en",
+                "name": "",
+                "isDraft": False,
+            }
+        },
+        media_body=MediaFileUpload(str(captions_path), mimetype="application/octet-stream"),
+    ).execute()
+    cap_id = cap_resp["id"]
+    print(f"captions uploaded: {cap_id}", flush=True)
+    return cap_id
+
+
 def upload_episode(
     youtube,
     video_path: Path,
@@ -68,6 +128,7 @@ def upload_episode(
     category_id: str,
     made_for_kids: bool,
     notify_subscribers: bool,
+    thumbnail_wait_timeout: int = 300,
 ) -> dict:
     snippet = {
         "title": title,
@@ -108,37 +169,20 @@ def upload_episode(
     video_id = response["id"]
     print(f"video uploaded: {video_id}", flush=True)
 
-    thumb_items = 0
-    if thumbnail_path:
-        thumb_mime = "image/jpeg" if thumbnail_path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
-        thumb_resp = youtube.thumbnails().set(
-            videoId=video_id,
-            media_body=MediaFileUpload(str(thumbnail_path), mimetype=thumb_mime),
-        ).execute()
-        thumb_items = len(thumb_resp.get("items", []))
-        print("thumbnail set", flush=True)
-
-    cap_id = None
     if captions_path:
-        cap_resp = youtube.captions().insert(
-            part="snippet",
-            body={
-                "snippet": {
-                    "videoId": video_id,
-                    "language": "en",
-                    "name": "",
-                    "isDraft": False,
-                }
-            },
-            media_body=MediaFileUpload(str(captions_path), mimetype="application/octet-stream"),
-        ).execute()
-        cap_id = cap_resp["id"]
-        print(f"captions uploaded: {cap_id}", flush=True)
+        upload_captions(youtube, video_id, captions_path)
 
-    # Note: YouTube may take a few seconds after videos.insert for tags/thumbnails to propagate to videos.list.
-    time.sleep(3)
+    thumb_info = {}
+    if thumbnail_path:
+        # Poll processingStatus == succeeded before thumbnails.set so Shorts also get shortsAspectRatio.
+        thumb_info = set_thumbnail(youtube, video_id, thumbnail_path, wait_timeout_s=thumbnail_wait_timeout)
+    else:
+        # Note: YouTube may take a few seconds after videos.insert for tags to propagate to videos.list.
+        time.sleep(3)
+
     verify_v = youtube.videos().list(id=video_id, part="snippet,status").execute()["items"][0]
     verify_c = youtube.captions().list(videoId=video_id, part="snippet").execute()["items"]
+    thumbs = verify_v["snippet"].get("thumbnails", {})
     return {
         "video_id": video_id,
         "studio_url": f"https://studio.youtube.com/video/{video_id}/edit",
@@ -146,7 +190,9 @@ def upload_episode(
         "privacyStatus": verify_v["status"]["privacyStatus"],
         "madeForKids": verify_v["status"].get("madeForKids"),
         "tags_count": len(verify_v["snippet"].get("tags", [])),
-        "thumbnail_items": thumb_items,
+        "thumbnail_items": thumb_info.get("thumbnail_items", 0),
+        "thumbnail_keys": list(thumbs.keys()),
+        "shorts_aspect_ratio": thumbs.get("shortsAspectRatio"),
         "captions": [{"id": c["id"], "language": c["snippet"]["language"], "status": c["snippet"].get("status")} for c in verify_c],
     }
 
@@ -178,11 +224,13 @@ def main() -> None:
     parser.add_argument("--inspect", action="store_true", help="Print channel info and recent videos")
     parser.add_argument("--banner", default="", help="Upload and bind channel banner image (PNG/JPG, 2560x1440)")
     parser.add_argument("--video", default="", help="Path to MP4 video file")
+    parser.add_argument("--video-id", default="", help="Existing YouTube video ID to update with --thumbnail or --captions")
     parser.add_argument("--title", default="", help="Video title")
     parser.add_argument("--description", default="", help="Video description text")
     parser.add_argument("--description-file", default="", help="Path to UTF-8 text file for video description")
     parser.add_argument("--tags", default="", help="Comma-separated video tags")
     parser.add_argument("--thumbnail", default="", help="Optional custom thumbnail PNG/JPG (<2MB)")
+    parser.add_argument("--thumbnail-wait-timeout", type=int, default=300, help="Seconds to wait for processingStatus=succeeded before thumbnails.set (0 to skip; default: 300)")
     parser.add_argument("--captions", default="", help="Optional English .srt subtitle file")
     parser.add_argument("--privacy", default="private", choices=["private", "unlisted", "public"], help="Initial visibility (default: private)")
     parser.add_argument("--category-id", default="", help="Optional YouTube categoryId (e.g. 27 for Education)")
@@ -218,7 +266,24 @@ def main() -> None:
             category_id=args.category_id,
             made_for_kids=args.made_for_kids,
             notify_subscribers=args.notify_subscribers,
+            thumbnail_wait_timeout=args.thumbnail_wait_timeout,
         )
+    elif args.video_id:
+        upd = {"video_id": args.video_id}
+        if args.thumbnail:
+            upd["thumbnail"] = set_thumbnail(
+                youtube,
+                args.video_id,
+                Path(args.thumbnail).expanduser().resolve(),
+                wait_timeout_s=args.thumbnail_wait_timeout,
+            )
+        if args.captions:
+            upd["caption_id"] = upload_captions(
+                youtube,
+                args.video_id,
+                Path(args.captions).expanduser().resolve(),
+            )
+        result["update"] = upd
 
     if not result:
         parser.print_help()
