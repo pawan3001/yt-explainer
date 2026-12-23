@@ -65,4 +65,11 @@ Uploads are **private** by default, so you review them in Studio before publishi
 | Uploads stay private after publishing | YouTube can lock API uploads from unverified apps to private. Apply for the [YouTube API audit](https://support.google.com/youtube/contact/yt_api_form) or publish manually in Studio. |
 | `quotaExceeded` | The default quota (10,000 units/day) allows about 6 uploads a day. Wait until midnight Pacific time. |
 
-**Shorts covers:** YouTube's API accepts a custom thumbnail for a Short, but the Shorts feed uses a frame from the video. Pick the cover in the YouTube mobile app (Edit → thumbnail), or put your cover frame in the video itself.
+**Shorts thumbnails:** Shorts take a custom thumbnail too. Make it `1080×1920` (`9:16`). YouTube only applies it once the video has finished processing: if `thumbnails.set` runs earlier, the Shorts version (`shortsAspectRatio`, `sardefault.jpg`) is left out. The upload command above waits for `processingStatus: succeeded` before it sends `--thumbnail`. Use `--thumbnail-wait-timeout` to change how long it waits (default 300 s). To add or replace the thumbnail on a Short that is already uploaded:
+
+```sh
+.venv/bin/python <plugin-dir>/skills/yt-explainer/assets/youtube/upload_youtube.py \
+  --creds-dir .credentials --video-id <SHORT_ID> --thumbnail thumbnail_short.png
+```
+
+You can also change it by hand in the YouTube mobile app (Edit → thumbnail).
