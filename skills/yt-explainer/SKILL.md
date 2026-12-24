@@ -16,7 +16,7 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
   2. **Clean frame preference:** Avoid decorative top-right chapter/bar counters unless `STYLE.md` specifically requires HUD telemetry there.
   3. **Myth framing:** When busting a popular myth, state and show the myth **first**, then cut/transition to reveal the true fact.
   4. **Year precision:** Never mix program launch years with first-flight/release years without explicit labels (`LAUNCHED 2006` vs `1963`).
-  5. **Thumbnail:** Auto-generate a matching thumbnail (`?thumb=1` → `thumbnail.jpg` 1920×1080 + `thumbnail.png` 1280×720) rendered in the episode's chosen Lemo-Opuscar style and palette. Offer **2–3 thumbnail headline candidates** upfront (pairing a **`WHY`-hook** option with a clear **whole-video summary headline** such as `WHAT YOUR CARD NUMBER MEANS` so the user can choose). Keep high bright-vs-dark contrast so thumbnails pop in YouTube dark-mode feeds, pair recognizable subject visuals/maps with short bold mobile-legible typography, and avoid merely duplicating the video title word-for-word.
+  5. **Thumbnail:** Auto-generate a matching thumbnail (`?thumb=1` → `thumbnail.jpg` 1920×1080 + `thumbnail.png` 1280×720) rendered in the episode's chosen Lemo-Opuscar style and palette. If a muted style (e.g., `colored-pencil`) looks too subtle in dark feeds, keep the episode's visual world/palette while borrowing bold high-contrast title/typography layouts from proven channel thumbnails. Offer **2–3 thumbnail headline candidates** upfront (pairing a **`WHY`-hook** option with a clear **whole-video summary headline** such as `WHAT YOUR CARD NUMBER MEANS` so the user can choose). Keep high bright-vs-dark contrast so thumbnails pop in YouTube dark-mode feeds, pair recognizable subject visuals/maps with short bold mobile-legible typography, and avoid merely duplicating the video title word-for-word.
   6. **Format:** `1920×1080` (`16:9`) by default. For a YouTube Short (`<= 2 min`), build a fresh `1080×1920` (`--size 1080x1920`) vertical cut rather than cropping `16:9` (see Shorts workflow below).
 
 ---
@@ -25,7 +25,9 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
 
 ### End-to-End Mechanics & Accessible Explanations
 - **Never skip the core translation bridge:** When explaining how a system or code works, explicitly trace the full path with a concrete worked example (`input -> representation/rule -> decoded output`, e.g., *stripes -> unit blocks -> digit*, or *QR modules -> bytes -> URL*).
-- **Analogy before jargon:** Lead with an everyday physical problem and intuitive metaphor (e.g., *Fast vs. Slow Swipe → built-in 1-unit ruler → 7-square parking spot*) before introducing formal terms or math.
+- **Analogy before jargon:** Lead with an everyday physical problem and intuitive metaphor (e.g., *Fast vs. Slow Swipe → built-in 1-unit ruler → 7-square parking spot*) before introducing formal terms or math. Explain culturally specific props inline (never say `"2×4"` without *"plank of wood sold as two inches by four"*), keep subject referents explicit, and keep the analogy setup **`<= 7–10 s`** (`~2` tight lines) before entering the core topic.
+- **Realistic parts vs. abstract markers:** Never place an abstract solid shape (e.g., a colored block) next to real hardware where viewers can mistake it for a physical component—show realistic hardware/magnifiers instead, and reserve one accent color strictly for one visual meaning (e.g., red = marketing label, white = measured size).
+- **Mixed-style visual unity:** When pairing `teardown` hardware shots with diagram explanations, keep both on the dark `teardown` background rather than jarring dark-vs-light cuts.
 - **Plan-first on complex rewrites:** When simplifying or restructuring an already-rendered section after user review, present a concise beat-by-beat rewrite plan for approval *before* editing narration/code or re-rendering.
 
 ### Style-Matched Custom Illustrations (Beyond Pure Shapes & Text)
@@ -46,6 +48,7 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
 ### Vertical YouTube Shorts / Reels (`9:16`, `1080×1920`, `<= 2 min`)
 - **Co-select highlights first:** Present a numbered, second-budgeted list of every point covered in the long episode so the user chooses which beats belong in the Short.
 - **Write a fresh cohesive script:** Rewrite and re-pace transitions so it plays as one complete story (never rough-stitch long-form clips), re-layout visuals natively at `1080×1920`, time picture beats to Whisper word timestamps (`words.json`), enforce `>= 0.7 s` subtitle gaps, and place captions safely above **`y ≈ 1530`** so Shorts/Reels UI buttons never cover them.
+- **Phone preview & Instagram companion handoff (optional):** When user review or Reel cross-posting is requested, offer a compressed `<= 28 MB` `720p` preview (`< 30 MB` attachment cap), reveal the `1080×1920` Short + `thumbnail_short.jpg` in Finder (`open -R`) for AirDrop when asked, and generate a ready-to-post Instagram Reel caption + `5` relevant hashtags.
 
 ### Motion Density, Framing & Video-Stream QA (`blackdetect`, `freezedetect`, `readcheck`)
 - **Recognizable framing:** Pull back far enough for **country- or continent-scale recognition** with glowing polygon/border highlights—never zoom so tight into terrain or borders that viewers lose geographic orientation. Guard `180°` Date Line unwrapping cleanly in Pacific views.
@@ -58,7 +61,7 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
 
 ### Kokoro `af_heart` + Whisper (`asr_check.py`) Guardrails
 - **Avoid homophones** in spoken `text` (`deli`→*Delhi*, `parities`→*parodies*, `their`→*they're*, `It still`→*It's still*, `capital`→*Capitol*, `won` vs `one` in `22 to 1`, `a four` vs `before` as in `type a four`→`type before`, `solved this` vs `solve this`).
-- **Technical compounds, proper nouns, times & ordinals:** Terms like `photodiode`, `Denso Wave`, `Reed-Solomon`, `GS1`, `UTC`, rare geographical/person names (`Diomede`, `Sandford`, `Gaurishankar`, `Kotchen`, `Luhn`→`"asr": "Loon"`), ordinals (`18th`/`30th`/`31st`), `a.m.`, `World War One`, and repeated digit strings (`1 to 1 to 3 to 1 to 1`) frequently trigger Whisper diffs. Use clear spoken phrasing and add `"asr"` overrides in `lines.json` whenever standard orthography or codes differ from natural pronunciation.
+- **Technical compounds, proper nouns, times & ordinals:** Terms like `photodiode`, `Denso Wave`, `Reed-Solomon`, `GS1`, `UTC`, rare geographical/person names (`Diomede`, `Sandford`, `Gaurishankar`, `Kotchen`, `Luhn`→`"asr": "Loon"`, `Marea`→`"asr": "Maria"`), ordinals (`18th`/`30th`/`31st`), `a.m.`, `World War One`, and repeated digit strings (`1 to 1 to 3 to 1 to 1`) frequently trigger Whisper diffs. Use clear spoken phrasing and add `"asr"` overrides in `lines.json` whenever standard orthography or codes differ from natural pronunciation.
 
 ---
 
@@ -66,6 +69,7 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
 
 1. **Setup & Spawn Episode:**
    - Run `sh plugin/skills/lemo-opuscar/scripts/setup.sh` from `~/lemo-opuscar` (and install any style-specific `deps` if needed).
+   - **Python environment hygiene:** Run `~/lemo-opuscar/.venv/bin/python` for contact-sheet / `PIL` scripts (bare `python3` lacks Pillow), and do not pass `-q` to `python3 -m venv` (unsupported on Python `3.15`).
    - Spawn a new episode (or chapter) directory from the bundled template:
      ```sh
      sh "<skill-dir>/assets/template/new_episode.sh" <episode-slug> "<target-parent-dir>"
@@ -146,4 +150,5 @@ When publishing or managing a channel on YouTube, use the verified **Browser Stu
   ```
 - **Shorts thumbnail timing (`shortsAspectRatio`):** Per YouTube's `thumbnails.set` API spec, for Shorts (`9:16`) you must call `thumbnails.set` **only after** `processingDetails.processingStatus` reaches `succeeded`, otherwise `shortsAspectRatio` (`sardefault.jpg`) is omitted. `upload_youtube.py` automatically polls for processing completion before attaching `--thumbnail` (adjust with `--thumbnail-wait-timeout`, or re-apply to an existing video via `--video-id <ID> --thumbnail thumbnail_short.jpg`).
 - **Update channel banner safely:** Pass `--banner banner.png`. The helper copies `brandingSettings.channel` into `channels.update(part="brandingSettings")` so existing channel keywords/metadata are never wiped.
+- **`madeForKids` & `notifySubscribers` expectations:** Keep general-audience educational explainers `madeForKids: false` unless children are the dedicated primary audience (`madeForKids: true` disables comments, notifications, miniplayer, and recommendation reach). Note also that `--notify-subscribers` applies only at initial `videos.insert` time—uploading `private` first and publishing later via Studio or API cannot retroactively push subscriber notifications.
 - **Tag indexing quirk & visibility:** `videos.list` may report `0` tags for a few seconds immediately after `videos.insert` before tags populate; also note that unverified Google Cloud OAuth apps keep API uploads `private` until audited or manually published in Studio.

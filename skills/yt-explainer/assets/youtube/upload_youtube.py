@@ -4,6 +4,7 @@ import json
 import time
 from pathlib import Path
 
+from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 import googleapiclient.discovery
@@ -15,7 +16,15 @@ def get_youtube_client(token_path: Path):
         raise FileNotFoundError(f"Missing {token_path}. Run auth_youtube.py first.")
     creds = Credentials.from_authorized_user_file(str(token_path))
     if creds.expired and creds.refresh_token:
-        creds.refresh(Request())
+        try:
+            creds.refresh(Request())
+        except RefreshError as exc:
+            creds_dir = token_path.parent
+            raise RuntimeError(
+                f"YouTube OAuth token in {token_path} expired or was revoked ({exc}). "
+                f"Re-authorize via: auth_youtube.py --creds-dir {creds_dir} --no-browser "
+                "(Tip: publish the OAuth app in Google Cloud Console to avoid 7-day Testing-mode expiry.)"
+            ) from exc
         token_path.write_text(creds.to_json())
     return googleapiclient.discovery.build("youtube", "v3", credentials=creds)
 
