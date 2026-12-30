@@ -48,7 +48,7 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
 
 ### Vertical YouTube Shorts / Reels (`9:16`, `1080×1920`, `<= 2 min`)
 - **Co-select highlights first:** Present a numbered, second-budgeted list of every point covered in the long episode so the user chooses which beats belong in the Short.
-- **Write a fresh cohesive script:** Rewrite and re-pace transitions so it plays as one complete story (never rough-stitch long-form clips), re-layout visuals natively at `1080×1920`, time picture beats to Whisper word timestamps (`words.json`), enforce `>= 0.7 s` subtitle gaps, and place captions safely above **`y ≈ 1530`** so Shorts/Reels UI buttons never cover them.
+- **Write a fresh cohesive script:** Rewrite and re-pace transitions so it plays as one complete story (never rough-stitch long-form clips), re-layout visuals natively at `1080×1920`, time picture beats to Whisper word timestamps (`words.json`), enforce `>= 0.7 s` subtitle gaps, and keep every caption inside HyperFrames' Shorts safe area: lowest ink **`y <= 1248`**, `x 48–888` (centred on `x = 540` that is `<= 696 px` wide; centred on `x = 468`, `<= 840 px`). This replaces the earlier `y ≈ 1530` rule. The picture still fills the whole frame; only text stays out of the bottom third. Prove it with `safe_area_check.mjs` (see **Helper Tools**) at the storyboard gate.
 - **Phone preview & Instagram companion handoff (optional):** When user review or Reel cross-posting is requested, offer a compressed `<= 28 MB` `720p` preview (`< 30 MB` attachment cap), reveal the `1080×1920` Short + `thumbnail_short.jpg` in Finder (`open -R`) for AirDrop when asked, and generate a ready-to-post Instagram Reel caption + `5` relevant hashtags.
 
 ### Motion Density, Framing & Video-Stream QA (`blackdetect`, `freezedetect`, `readcheck`)
@@ -94,6 +94,7 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
      ```sh
      ./build.sh storyboard
      ```
+   - For a Short, also run `safe_area_check.mjs` (0 captions too low) before showing the storyboard.
    - Visually inspect `storyboard_sheet.jpg` (or the unified master sheet for multi-chapter builds; `readcheck.mjs` must pass 100%) and **present it to the user for approval** before rendering the full video.
 
 6. **Full Build & QA:**
@@ -103,7 +104,44 @@ Produce repeatable, deterministic, fact-checked YouTube explainer videos in **an
      ```
    - For multi-chapter episodes, render each chapter, concatenate via `concat_chapters.sh` (includes `silencedetect`), run `merge_srt.py`, confirm runtime stays `> 8:00` if targeting mid-roll eligibility, and run `blackdetect` + `split_parts.sh` (if `> 200 MB` remote preview copies are needed) on the combined master MP4.
    - Visually inspect `thumbnail.jpg` and key action frames (`still.mjs --range` + `sheet.py` at `0.2 s` around cuts, plus rendered MP4 motion strips / static-patch check).
+   - Run `preupload_check.py` on the finished MP4 (with `--film` for a Short); it must end in `OK to upload`.
    - Confirm `-14 LUFS`, `0` black frames (`blackdetect`), no unintended `> 1.2 s` silences, no LemoLab sign-off, and hand back `<slug>.mp4`, `poster.jpg`, `thumbnail.jpg`, `thumbnail.png`, `subtitles_en.srt`, `FACTS.md`, `TREATMENT.md`, and `CREDITS`.
+
+---
+
+## Helper Tools (`assets/tools/`): Safe Area, Map/Caption Blocks, Export Checks, Reference Breakdown
+
+Lemo-Opuscar stays the renderer of every film. These helpers check its output or supply an optional insert. They are installed once, outside the plugin, in `~/.local/share/yt-explainer-tools` (`sh "<skill-dir>/assets/tools/setup_tools.sh"`; HyperFrames 0.10.82 and ffmpeg-skill 5.6.7, pinned). All run locally: no key, no HeyGen sign-in, never `hyperframes cloud`, `share`, `publish`, `auth` or `media-use`. If the supply-chain firewall blocks an install, show the user its findings and let them decide; never bypass it.
+
+1. **Caption safe area (every Short, at the storyboard gate and again after the final render):**
+   ```sh
+   node "<skill-dir>/assets/tools/safe_area_check.mjs" <folder with index.html> [--zone shorts|reels|tiktok] [--all]
+   ```
+   Reads the film's source, not the MP4 (so run it on the version you rendered), measures the captions it draws, and lets HyperFrames' `check --safe-zone` judge them. Bottom edge = `FAIL`; sides and top = `WARN` (`--strict` fails those too). A `NOTE` about width means: re-wrap the lines, don't only move them up. Exit `2` / `NOT CHECKED` is **not** a pass: it happens when captions are not canvas text (e.g. pencil strokes in ep09), and then the film must expose `window.CAPTIONS = t => [{text, x0, y0, x1, y1}]`. The limits come from Google's Shorts *ad* spec, so they are conservative.
+2. **Export checks (every video, before upload):**
+   ```sh
+   python3 "<skill-dir>/assets/tools/preupload_check.py" <slug>.mp4 --captions subtitles_en.srt [--film <Short's film folder>]
+   ```
+   Stops on loudness outside `-14 ± 2 LUFS`, peak over `-1 dBTP`, a missing or silent audio track, a Short over `180 s`, a wrong frame size, or subtitles that outlast the video. It adds to the QA in step 6 (`blackdetect`, `freezedetect`, motion strips), it does not replace it. `upload_youtube.py --video` runs it by itself and refuses to upload on a `FAIL`; use `--skip-export-checks` only when the user says so. A `colour` warning (`bt470bg`) is Lemo's default tagging; render new films with `LEMO_COLOR=bt709` to clear it. `dropouts` / `frame_timing` warnings on a joined film: listen and look at the times given.
+3. **HyperFrames map and caption blocks (optional inserts, only when they suit the chosen `STYLE.md`):**
+   ```sh
+   H="<skill-dir>/assets/tools/hf_block.py"
+   python3 "$H" list                                  # 8 maps, 17 caption looks
+   python3 "$H" add world-map caption-pill-karaoke --dir <episode>/hf
+   python3 "$H" captions caption-pill-karaoke --dir <episode>/hf --film <film folder>   # our narration and timing, 1080x1920, inside the safe area
+   python3 "$H" check caption-pill-karaoke --dir <episode>/hf
+   python3 "$H" frames caption-pill-karaoke --dir <episode>/hf --fps 24
+   python3 "$H" overlay <film>/out/video.mp4 <episode>/hf/frames/caption-pill-karaoke --out <film>/out/video_hf.mp4 [--at SECONDS]
+   ```
+   Then give `video_hf.mp4` to `mux.sh` in place of `video.mp4`.
+   - **Maps ship with demo data** (e.g. GDP figures): replace data, title and source line in the block's HTML and record them in `FACTS.md` before rendering. They are `1920×1080`; for a Short lay the map out again, don't crop it.
+   - **Captions:** turn the film's own captions off first, or both show. These 11 fill automatically and passed the Shorts check with ep11's narration: `clip-wipe`, `emoji-pop`, `glitch-rgb`, `gradient-fill`, `highlight`, `matrix-decode`, `neon-accent`, `neon-glow`, `particle-burst`, `pill-karaoke`, `weight-shift`. `kinetic-slam` and `texture` ran past the right edge; `blend-difference`, `camera-follow`, `editorial-emphasis` and `parallax-layers` must be edited by hand.
+   - `safe_area_check.mjs` sees only captions the Lemo film draws; for a block use `hf_block.py check`.
+4. **Reference breakdown with rea-video (optional, for studying someone else's video):**
+   ```sh
+   sh "<skill-dir>/assets/tools/breakdown.sh" reference.mp4 <episode>/reference     # then read VIDEO.md in that folder
+   ```
+   Shots, cuts, pacing, on-screen text and sound, tools-only: no vision model, no keys, network blocked by a sandbox. It is a separate program (`setup_tools.sh rea`), never copied into this plugin. Use it for structure and pacing, never to reuse footage, music or likeness. **Status 2026-12-30: not installed and not yet tested**; its install is blocked by a Medium Pillow advisory (`GHSA-rr9w-vmjp-9cg9`) and the user chose to wait for a fixed Pillow. Skip the step until then.
 
 ---
 
@@ -149,6 +187,7 @@ When publishing or managing a channel on YouTube, use the verified **Browser Stu
     --captions subtitles_en.srt \
     --privacy private
   ```
+  The export checks run first and stop the upload on a `FAIL` (for a Short add `--film <film folder>` to include caption position).
 - **Shorts thumbnail timing (`shortsAspectRatio`):** Per YouTube's `thumbnails.set` API spec, for Shorts (`9:16`) you must call `thumbnails.set` **only after** `processingDetails.processingStatus` reaches `succeeded`, otherwise `shortsAspectRatio` (`sardefault.jpg`) is omitted. `upload_youtube.py` automatically polls for processing completion before attaching `--thumbnail` (adjust with `--thumbnail-wait-timeout`, or re-apply to an existing video via `--video-id <ID> --thumbnail thumbnail_short.jpg`).
 - **Update channel banner safely:** Pass `--banner banner.png`. The helper copies `brandingSettings.channel` into `channels.update(part="brandingSettings")` so existing channel keywords/metadata are never wiped.
 - **`madeForKids` & `notifySubscribers` expectations:** Keep general-audience educational explainers `madeForKids: false` unless children are the dedicated primary audience (`madeForKids: true` disables comments, notifications, miniplayer, and recommendation reach). Note also that `--notify-subscribers` applies only at initial `videos.insert` time—uploading `private` first and publishing later via Studio or API cannot retroactively push subscriber notifications.

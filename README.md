@@ -10,6 +10,7 @@ A cross-agent skill and plugin bundle for producing deterministic, fact-checked 
 - `skills/sal/SKILL.md` & `skills/sal/scripts/collect_sessions.py` — Portable Skill Auto Learn (`sal`): auto-detects the active workspace across Antigravity and Claude Code, audits non-regressive improvements, and waits for explicit user approval before editing skills or pushing updates
 - `skills/yt-explainer/assets/template/` — Complete style-agnostic episode pipeline (`timeline.js`, `mix.py`, `build.sh`, `make_storyboard.py`, `new_episode.sh`, multi-chapter `concat_chapters.sh`, `merge_srt.py` & `split_parts.sh`, `FACTS.md`, `TREATMENT.md`, `CREDITS`, self-hosted `Inter` OFL font, plus optional `swiss_ui.js` / `ease.js` 2D grid helpers)
 - `skills/yt-explainer/assets/youtube/` — Headless YouTube Data API v3 CLI helpers (`auth_youtube.py`, `upload_youtube.py`, `requirements.txt`) for OAuth token setup, resumable draft uploads, thumbnails, `.srt` captions, and channel banners
+- `skills/yt-explainer/assets/tools/` — Local helpers installed separately by `setup_tools.sh`: caption safe-area check and optional map/caption blocks ([HyperFrames](https://github.com/heygen-com/hyperframes), Apache-2.0), export checks before upload ([ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill), MIT), optional offline reference breakdown ([rea-video](https://github.com/JuneYaooo/rea-video), Apache-2.0). None of their code is included here
 
 ---
 
@@ -110,7 +111,7 @@ cp -R /tmp/yt-explainer/skills/yt-explainer ~/.gemini/skills/yt-explainer
 5. **Storyboard Gate:** `./build.sh storyboard` → review `storyboard_sheet.jpg` (or unified master storyboard sheet for multi-chapter builds; guard dark-side sun angles and `#000` fades) before full render.
 6. **Master & Thumbnail:** `FPS=24 GRAIN=0 POSTER_T=4.5 ./build.sh` (set `FPS` and `GRAIN` per `STYLE.md`) → outputs `<slug>.mp4` (`-14 LUFS`, 0 black frames), `subtitles_en.srt`, `poster.jpg`, plus high-contrast `thumbnail.jpg` (`1920×1080`) & `thumbnail.png` (`1280×720`). For multi-chapter episodes, stitch with `concat_chapters.sh` (includes `silencedetect`), offset captions via `merge_srt.py`, and use `split_parts.sh` if a heavy 3D master exceeds `200 MB` for remote review.
 
-*(Note: For YouTube Shorts (`<= 2 min`), let the user pick highlights from a timed outline, write a fresh cohesive script, sync beats to `words.json`, keep caption gaps `>= 0.7 s`, and render a dedicated `1080×1920` layout with `--size 1080x1920` above the bottom `y ≈ 1530` Shorts UI zone rather than cropping `16:9`.)*
+*(Note: For YouTube Shorts (`<= 2 min`), let the user pick highlights from a timed outline, write a fresh cohesive script, sync beats to `words.json`, keep caption gaps `>= 0.7 s`, and render a dedicated `1080×1920` layout with `--size 1080x1920` with all captions at `y <= 1248`, checked by `safe_area_check.mjs`, rather than cropping `16:9`.)*
 
 ---
 

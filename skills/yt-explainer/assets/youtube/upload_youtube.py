@@ -1,6 +1,7 @@
 """Upload videos, thumbnails, .srt captions, and channel banners to YouTube via Data API v3."""
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -226,6 +227,21 @@ def inspect_channel(youtube, ch: dict) -> dict:
     }
 
 
+def run_export_checks(args) -> None:
+    """Stop here when the finished MP4 is not fit to upload."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import preupload_check as pre
+
+    resolve = lambda p: Path(p).expanduser().resolve() if p else None
+    try:
+        report = pre.check(resolve(args.video), film=resolve(args.film), captions=resolve(args.captions))
+    except pre.NotChecked as exc:
+        raise SystemExit(f"Not uploaded, export checks could not run: {exc}") from exc
+    pre.show(report)
+    if not report["ok"]:
+        raise SystemExit("Not uploaded: export checks failed.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Headless YouTube Studio uploader via YouTube Data API v3.")
     parser.add_argument("--creds-dir", default=".credentials", help="Directory containing token.json")
@@ -245,7 +261,13 @@ def main() -> None:
     parser.add_argument("--category-id", default="", help="Optional YouTube categoryId (e.g. 27 for Education)")
     parser.add_argument("--made-for-kids", action="store_true", help="Mark selfDeclaredMadeForKids=true (default: false)")
     parser.add_argument("--notify-subscribers", action="store_true", help="Notify subscribers on insert (default: false)")
+    parser.add_argument("--film", default="", help="Short only: folder with the film's index.html, to check caption position too")
+    parser.add_argument("--skip-export-checks", action="store_true", help="Upload even though the export checks fail or cannot run (only when the user has said so)")
     args = parser.parse_args()
+
+    # Export checks (loudness, silent track, duration, frame size) run before anything contacts YouTube.
+    if args.video and not args.skip_export_checks:
+        run_export_checks(args)
 
     token_path = Path(args.creds_dir).expanduser().resolve() / "token.json"
     youtube = get_youtube_client(token_path)
